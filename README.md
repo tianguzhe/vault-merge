@@ -102,7 +102,7 @@
 ```bash
 make          # 列出所有命令
 make setup    # 安装前端依赖
-make run      # 启动开发版，App ID 和数据目录与正式版分开
+make run      # 启动开发版，与正式版共用数据
 make lint     # 检查格式、类型和 Clippy
 make test     # 运行前端和 Rust 测试
 make package  # 构建 macOS 安装包，不含测试

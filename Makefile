@@ -9,8 +9,8 @@ help: ## 列出可用命令
 setup: ## 按锁文件安装前端依赖
 	npm ci
 
-run: ## 启动开发版（独立的 App ID 和数据目录）
-	npm run tauri -- dev --config src-tauri/tauri.dev.conf.json
+run: ## 启动开发版（与正式版共用数据）
+	npm run tauri dev
 
 lint: ## 检查格式、类型和 Clippy，不改文件
 	npm run format:check
