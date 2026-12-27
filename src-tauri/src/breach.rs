@@ -28,12 +28,8 @@ pub fn sha1_upper_hex(data: &[u8]) -> SecretString {
     for chunk in padded.as_chunks::<64>().0 {
         for (i, word) in w.iter_mut().take(16).enumerate() {
             let off = i * 4;
-            *word = u32::from_be_bytes([
-                chunk[off],
-                chunk[off + 1],
-                chunk[off + 2],
-                chunk[off + 3],
-            ]);
+            *word =
+                u32::from_be_bytes([chunk[off], chunk[off + 1], chunk[off + 2], chunk[off + 3]]);
         }
         for i in 16..80 {
             w[i] = (w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16]).rotate_left(1);
@@ -95,12 +91,7 @@ async fn fetch_hibp_prefix(client: &Client, prefix: &str) -> Result<HashMap<Stri
     let mut last_err = String::new();
 
     for attempt in 0..2 {
-        match client
-            .get(&url)
-            .header("Add-Padding", "true")
-            .send()
-            .await
-        {
+        match client.get(&url).header("Add-Padding", "true").send().await {
             Ok(resp) => {
                 let status = resp.status();
                 if status.is_success() {
@@ -172,9 +163,7 @@ pub async fn check_passwords_hibp(
         }
 
         for handle in handles {
-            let (prefix, res) = handle
-                .await
-                .map_err(|e| format!("并发检测任务异常: {e}"))?;
+            let (prefix, res) = handle.await.map_err(|e| format!("并发检测任务异常: {e}"))?;
             let table = res?;
             prefix_tables.insert(prefix, table);
         }

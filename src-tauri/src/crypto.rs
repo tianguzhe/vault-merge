@@ -220,10 +220,7 @@ pub fn decrypt_user_symmetric_key(
 }
 
 /// Decrypts a Bitwarden CipherString (`2.<iv>|<ct>|<mac>` or legacy `0.<iv>|<ct>`) to raw bytes.
-pub fn decrypt_cipher_bytes(
-    cipher_str: &str,
-    key: &SymmetricKey,
-) -> Result<Vec<u8>, CryptoError> {
+pub fn decrypt_cipher_bytes(cipher_str: &str, key: &SymmetricKey) -> Result<Vec<u8>, CryptoError> {
     let (enc_type, body) = cipher_str.split_once('.').ok_or_else(|| {
         CryptoError::InvalidCipherString("缺少密文类型前缀（应为 2.xxx 或 0.xxx）".to_string())
     })?;
@@ -311,8 +308,8 @@ pub fn encrypt_bytes(plaintext: &[u8], key: &SymmetricKey) -> Result<String, Cry
     let mut iv = [0u8; 16];
     getrandom::getrandom(&mut iv).map_err(|e| CryptoError::RandomFailed(e.to_string()))?;
 
-    let enc = Aes256CbcEnc::new_from_slices(&key.enc_key, &iv)
-        .map_err(|_| CryptoError::DecryptFailed)?;
+    let enc =
+        Aes256CbcEnc::new_from_slices(&key.enc_key, &iv).map_err(|_| CryptoError::DecryptFailed)?;
     let ct = enc.encrypt_padded_vec_mut::<Pkcs7>(plaintext);
 
     let mut signer = HmacSha256::new_from_slice(mac_key).map_err(|_| CryptoError::MacMismatch)?;
@@ -373,7 +370,12 @@ mod tests {
         let parts: Vec<&str> = body.split('|').collect();
         let mut mac_bytes = B64.decode(parts[2]).unwrap();
         mac_bytes[0] ^= 0x01;
-        let tampered = format!("{prefix}.{}|{}|{}", parts[0], parts[1], B64.encode(&mac_bytes));
+        let tampered = format!(
+            "{prefix}.{}|{}|{}",
+            parts[0],
+            parts[1],
+            B64.encode(&mac_bytes)
+        );
         assert!(matches!(
             decrypt_string(&tampered, &unwrapped),
             Err(CryptoError::MacMismatch)

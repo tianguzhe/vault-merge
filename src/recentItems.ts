@@ -1,7 +1,9 @@
 import type { MaskedItemDto, SiteClusterDto } from "./types";
 
 const dateFormat = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium", timeStyle: "medium", hour12: false,
+  dateStyle: "medium",
+  timeStyle: "medium",
+  hour12: false,
 });
 
 export function parseRevision(value: string | null) {
@@ -36,8 +38,7 @@ function newestFirst(a: Revision, b: Revision) {
 export function byDate(items: MaskedItemDto[], field: DateField) {
   return items
     .map((item) => ({ item, revision: parseRevision(item[field]) }))
-    .sort(({ revision: a }, { revision: b }) =>
-      a && b ? newestFirst(a, b) : Number(!!b) - Number(!!a));
+    .sort(({ revision: a }, { revision: b }) => (a && b ? newestFirst(a, b) : Number(!!b) - Number(!!a)));
 }
 
 // Keep only the four visible rows, preserving timeline order even for equal timestamps.
@@ -47,7 +48,7 @@ export function overviewChanges(clusters: SiteClusterDto[]) {
     for (const item of cluster.items) {
       const revision = parseRevision(item.revisionDate);
       if (!revision) continue;
-      const index = rows.findIndex(row => newestFirst(revision, row.revision) < 0);
+      const index = rows.findIndex((row) => newestFirst(revision, row.revision) < 0);
       if (index < 0) {
         if (rows.length < 4) rows.push({ item, revision });
       } else {
@@ -61,9 +62,12 @@ export function overviewChanges(clusters: SiteClusterDto[]) {
 
 export function recentItems(clusters: SiteClusterDto[], query: string) {
   const q = query.trim().toLowerCase();
-  const matches = clusters.flatMap((cluster) => cluster.items).filter((item) =>
-    !q || [item.siteDisplay, item.username, item.name, item.folderName]
-      .some((field) => field?.toLowerCase().includes(q))
-  );
+  const matches = clusters
+    .flatMap((cluster) => cluster.items)
+    .filter(
+      (item) =>
+        !q ||
+        [item.siteDisplay, item.username, item.name, item.folderName].some((field) => field?.toLowerCase().includes(q)),
+    );
   return byDate(matches, "revisionDate").map(({ item }) => item);
 }

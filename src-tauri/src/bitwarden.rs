@@ -170,7 +170,10 @@ fn login_summary_line(item: &VaultLoginItem) -> String {
 }
 
 /// Warns when an update would drop data that exists on the server.
-pub(crate) fn login_loss_warning(before: &VaultLoginItem, after: &VaultLoginItem) -> Option<String> {
+pub(crate) fn login_loss_warning(
+    before: &VaultLoginItem,
+    after: &VaultLoginItem,
+) -> Option<String> {
     let mut lost = Vec::new();
     let (before_keys, after_keys) = (passkey_ids(before), passkey_ids(after));
     if after_keys.len() < before_keys.len() {
@@ -234,7 +237,12 @@ pub(crate) fn login_sync_changes(before: &VaultLoginItem, after: &VaultLoginItem
     if before.favorite != after.favorite {
         diffs.push("更新收藏状态".to_string());
     }
-    if before.uris.iter().map(|u| &u.uri).ne(after.uris.iter().map(|u| &u.uri)) {
+    if before
+        .uris
+        .iter()
+        .map(|u| &u.uri)
+        .ne(after.uris.iter().map(|u| &u.uri))
+    {
         if after.uris.len() > before.uris.len() {
             diffs.push(format!(
                 "新增 {} 个 URI",
@@ -244,7 +252,8 @@ pub(crate) fn login_sync_changes(before: &VaultLoginItem, after: &VaultLoginItem
             diffs.push("更新 URI 列表".to_string());
         }
     } else if before.uris.iter().zip(&after.uris).any(|(a, b)| {
-        a.match_type.as_ref().unwrap_or(&Value::Null) != b.match_type.as_ref().unwrap_or(&Value::Null)
+        a.match_type.as_ref().unwrap_or(&Value::Null)
+            != b.match_type.as_ref().unwrap_or(&Value::Null)
     }) {
         diffs.push("更新网址匹配规则".into());
     }
@@ -262,9 +271,14 @@ pub(crate) fn login_sync_changes(before: &VaultLoginItem, after: &VaultLoginItem
         diffs.push(format!("归档 {} 条历史密码", after_hist - before_hist));
     } else if after_hist < before_hist {
         diffs.push(format!("移除 {} 条历史密码", before_hist - after_hist));
-    } else if before.password_history.iter().zip(&after.password_history).any(|(a, b)| {
-        a.last_used_date != b.last_used_date || a.password.as_str() != b.password.as_str()
-    }) {
+    } else if before
+        .password_history
+        .iter()
+        .zip(&after.password_history)
+        .any(|(a, b)| {
+            a.last_used_date != b.last_used_date || a.password.as_str() != b.password.as_str()
+        })
+    {
         diffs.push("更新密码历史".into());
     }
     diffs
@@ -313,10 +327,16 @@ fn compare_pulls(
 ) -> Option<PullActivity> {
     conn.source_id.as_ref()?;
     let mut entries = Vec::new();
-    let mut previous: HashMap<_, _> = conn.pre_sync_logins.iter()
+    let mut previous: HashMap<_, _> = conn
+        .pre_sync_logins
+        .iter()
         .filter_map(|login| Some((login.original_id.as_deref()?, login)))
         .collect();
-    let old_trash: HashSet<_> = conn.trashed_items.iter().map(|t| t.server_id.as_str()).collect();
+    let old_trash: HashSet<_> = conn
+        .trashed_items
+        .iter()
+        .map(|t| t.server_id.as_str())
+        .collect();
     for (id, cipher) in current {
         let login = &cipher.login;
         if let Some(old) = previous.remove(id.as_str()) {
@@ -349,7 +369,9 @@ fn compare_pulls(
         }
     }
     entries.sort_by(|a, b| {
-        b.warning.is_some().cmp(&a.warning.is_some())
+        b.warning
+            .is_some()
+            .cmp(&a.warning.is_some())
             .then_with(|| a.name.cmp(&b.name))
             .then_with(|| a.username.cmp(&b.username))
     });
@@ -732,17 +754,13 @@ async fn ensure_fresh_access_token(
     client: &Client,
 ) -> Result<(), String> {
     let now = Utc::now().timestamp();
-    let needs_refresh = extract_jwt_exp(conn.access_token.as_str())
-        .is_some_and(|exp| exp <= now + 120);
+    let needs_refresh =
+        extract_jwt_exp(conn.access_token.as_str()).is_some_and(|exp| exp <= now + 120);
     if !needs_refresh {
         return Ok(());
     }
 
-    let Some(rt) = conn
-        .refresh_token
-        .as_ref()
-        .filter(|t| !t.is_empty())
-    else {
+    let Some(rt) = conn.refresh_token.as_ref().filter(|t| !t.is_empty()) else {
         return Ok(());
     };
 
@@ -885,7 +903,10 @@ pub fn parse_sync_response_json(
     root_obj: &Map<String, Value>,
     source_id: String,
 ) -> Result<ParsedVaultFile, String> {
-    if get_json_ci(root_obj, "ciphers").and_then(Value::as_array).is_none() {
+    if get_json_ci(root_obj, "ciphers")
+        .and_then(Value::as_array)
+        .is_none()
+    {
         return Err("同步响应缺少有效的 ciphers 列表，已保留上次拉取的数据".into());
     }
     // Capture authoritative user UUID from profile.id for Vaultwarden 1.37+ `encryptedFor`
@@ -1041,13 +1062,17 @@ pub fn parse_sync_response_json(
                 .map(str::trim)
                 .filter(|s| !s.is_empty())
             {
-                Some(enc_cipher_key) => match decrypt_user_symmetric_key(enc_cipher_key, &conn.sym_key) {
-                    Ok(k) => Some(k),
-                    Err(e) => {
-                        record_err(format!("解密条目 {server_id} 的独立密钥 cipher.key 失败: {e}"));
-                        continue;
+                Some(enc_cipher_key) => {
+                    match decrypt_user_symmetric_key(enc_cipher_key, &conn.sym_key) {
+                        Ok(k) => Some(k),
+                        Err(e) => {
+                            record_err(format!(
+                                "解密条目 {server_id} 的独立密钥 cipher.key 失败: {e}"
+                            ));
+                            continue;
+                        }
                     }
-                },
+                }
                 None => None,
             };
 
@@ -1095,8 +1120,8 @@ pub fn parse_sync_response_json(
             };
 
             let notes = dec(get_json_ci(c_obj, "notes").and_then(Value::as_str))
-            .filter(|s| !s.is_empty())
-            .map(SecretString::from);
+                .filter(|s| !s.is_empty())
+                .map(SecretString::from);
             let favorite = get_json_ci(c_obj, "favorite")
                 .and_then(Value::as_bool)
                 .unwrap_or(false);
@@ -1151,7 +1176,7 @@ pub fn parse_sync_response_json(
                     if let Some(f_obj) = f.as_object() {
                         let fname = dec(get_json_ci(f_obj, "name").and_then(Value::as_str));
                         let fval = dec(get_json_ci(f_obj, "value").and_then(Value::as_str))
-                        .map(SecretString::from);
+                            .map(SecretString::from);
                         let ftype = get_json_ci(f_obj, "type")
                             .and_then(Value::as_u64)
                             .unwrap_or(0) as u8;
@@ -1382,7 +1407,13 @@ pub fn parse_sync_response_json(
         .and_then(|u| u.host_str().map(ToString::to_string))
         .unwrap_or_else(|| conn.server_url.clone());
 
-    conn.pull_activity = compare_pulls(conn, &baseline_ciphers, &trashed_items, decrypt_error_count, &now);
+    conn.pull_activity = compare_pulls(
+        conn,
+        &baseline_ciphers,
+        &trashed_items,
+        decrypt_error_count,
+        &now,
+    );
     conn.last_synced_at = Some(now.clone());
     conn.source_id = Some(source_id.clone());
     conn.server_folders_by_name = folder_id_by_name;
@@ -1495,11 +1526,7 @@ pub fn compute_sync_diff(conn: &BitwardenConnection, session: &VaultSession) -> 
             continue;
         }
 
-        if let Some(fname) = login
-            .folder_name
-            .as_deref()
-            .filter(|s| !s.is_empty())
-        {
+        if let Some(fname) = login.folder_name.as_deref().filter(|s| !s.is_empty()) {
             if !conn.server_folders_by_name.contains_key(fname) {
                 folders_to_create_set.insert(fname.to_string());
             }
@@ -1583,9 +1610,21 @@ pub fn compute_sync_diff(conn: &BitwardenConnection, session: &VaultSession) -> 
         })
         .collect();
 
-    creates.sort_by(|a, b| a.site_display.cmp(&b.site_display).then_with(|| a.username.cmp(&b.username)));
-    updates.sort_by(|a, b| a.site_display.cmp(&b.site_display).then_with(|| a.username.cmp(&b.username)));
-    trashes.sort_by(|a, b| a.site_display.cmp(&b.site_display).then_with(|| a.username.cmp(&b.username)));
+    creates.sort_by(|a, b| {
+        a.site_display
+            .cmp(&b.site_display)
+            .then_with(|| a.username.cmp(&b.username))
+    });
+    updates.sort_by(|a, b| {
+        a.site_display
+            .cmp(&b.site_display)
+            .then_with(|| a.username.cmp(&b.username))
+    });
+    trashes.sort_by(|a, b| {
+        a.site_display
+            .cmp(&b.site_display)
+            .then_with(|| a.username.cmp(&b.username))
+    });
 
     let folders_to_create: Vec<String> = folders_to_create_set.into_iter().collect();
     let has_changes = !folders_to_create.is_empty()
@@ -1690,12 +1729,23 @@ const PRESYNC_BACKUP_PREFIX: &str = "vaultmerge-presync-backup-";
 pub const PRESYNC_BACKUP_KEEP: usize = 10;
 
 fn is_presync_backup_name(name: &str) -> bool {
-    let Some(stem) = name.strip_prefix(PRESYNC_BACKUP_PREFIX)
-        .and_then(|s| s.strip_suffix(".vmvault")) else { return false };
-    let Some((ts, uuid)) = stem.rsplit_once('-') else { return false };
-    ts.len() == 24 && ts.as_bytes()[8] == b'-'
-        && ts.bytes().enumerate().all(|(i, b)| i == 8 || b.is_ascii_digit())
-        && uuid.len() == 32 && uuid.bytes().all(|b| b.is_ascii_hexdigit())
+    let Some(stem) = name
+        .strip_prefix(PRESYNC_BACKUP_PREFIX)
+        .and_then(|s| s.strip_suffix(".vmvault"))
+    else {
+        return false;
+    };
+    let Some((ts, uuid)) = stem.rsplit_once('-') else {
+        return false;
+    };
+    ts.len() == 24
+        && ts.as_bytes()[8] == b'-'
+        && ts
+            .bytes()
+            .enumerate()
+            .all(|(i, b)| i == 8 || b.is_ascii_digit())
+        && uuid.len() == 32
+        && uuid.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Deletes the oldest pre-sync backups in `dir`, keeping `keep` in total. `protect` (the backup
@@ -1758,8 +1808,12 @@ fn write_folder_id(
     let Some(name) = item.folder_name.as_deref().filter(|s| !s.is_empty()) else {
         return Ok(None);
     };
-    conn.server_folders_by_name.get(name).filter(|id| !id.is_empty()).cloned()
-        .map(Some).ok_or_else(|| format!("未取得文件夹「{name}」的云端 ID，已跳过「{}」", item.name))
+    conn.server_folders_by_name
+        .get(name)
+        .filter(|id| !id.is_empty())
+        .cloned()
+        .map(Some)
+        .ok_or_else(|| format!("未取得文件夹「{name}」的云端 ID，已跳过「{}」", item.name))
 }
 
 /// The last confirmed server state includes successful writes since the last pull.
@@ -1773,24 +1827,35 @@ pub fn write_presync_backup_snapshot(
     let dir = backup_dir.join(format!("account-{}", &format!("{scope:x}")[..24]));
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建写前备份目录失败: {e}"))?;
     let ts = Utc::now().format("%Y%m%d-%H%M%S%9f");
-    let file_path = dir.join(format!("{PRESYNC_BACKUP_PREFIX}{ts}-{}.vmvault", Uuid::new_v4().simple()));
+    let file_path = dir.join(format!(
+        "{PRESYNC_BACKUP_PREFIX}{ts}-{}.vmvault",
+        Uuid::new_v4().simple()
+    ));
     let mut snapshot = VaultSession::new();
     snapshot.folders = conn.pre_sync_folders.clone();
     snapshot.non_logins = conn.pre_sync_non_logins.clone();
     let mut folder_ids: HashSet<_> = snapshot.folders.iter().map(|f| f.id.clone()).collect();
     for (name, id) in &conn.server_folders_by_name {
         if folder_ids.insert(id.clone()) {
-            snapshot.folders.push(FolderRecord { id: id.clone(), name: name.clone(), source_id: String::new() });
+            snapshot.folders.push(FolderRecord {
+                id: id.clone(),
+                name: name.clone(),
+                source_id: String::new(),
+            });
         }
     }
-    snapshot.logins = conn.baseline_ciphers.values().map(|baseline| {
-        let mut item = baseline.login.clone();
-        item.original_id = Some(baseline.server_id.clone());
-        if let Some(date) = &baseline.revision_date {
-            item.revision_date = Some(date.clone());
-        }
-        item
-    }).collect();
+    snapshot.logins = conn
+        .baseline_ciphers
+        .values()
+        .map(|baseline| {
+            let mut item = baseline.login.clone();
+            item.original_id = Some(baseline.server_id.clone());
+            if let Some(date) = &baseline.revision_date {
+                item.revision_date = Some(date.clone());
+            }
+            item
+        })
+        .collect();
     crate::local_vault::save_snapshot(&snapshot, &file_path, password)?;
     Ok(file_path)
 }
@@ -2014,7 +2079,9 @@ pub async fn execute_sync_writeback(
             Ok(resp) => {
                 let st = resp.status();
                 let txt = resp.text().await.unwrap_or_default();
-                errors.push(format!("创建文件夹「{folder_name}」失败 (HTTP {st}): {txt}"));
+                errors.push(format!(
+                    "创建文件夹「{folder_name}」失败 (HTTP {st}): {txt}"
+                ));
             }
             Err(e) => errors.push(format!("创建文件夹「{folder_name}」网络失败: {e}")),
         }
@@ -2092,11 +2159,7 @@ pub async fn execute_sync_writeback(
                                 missing_uri_checksum: false,
                             },
                         );
-                        newly_assigned_ids.push((
-                            local_id.clone(),
-                            new_id.to_string(),
-                            folder_id,
-                        ));
+                        newly_assigned_ids.push((local_id.clone(), new_id.to_string(), folder_id));
                         server_id_recorded = true;
                     }
                 }
@@ -2113,7 +2176,10 @@ pub async fn execute_sync_writeback(
             Ok(resp) => {
                 let st = resp.status();
                 let txt = resp.text().await.unwrap_or_default();
-                errors.push(format!("新增条目「{}」失败 (HTTP {st}): {txt}", diff_item.name));
+                errors.push(format!(
+                    "新增条目「{}」失败 (HTTP {st}): {txt}",
+                    diff_item.name
+                ));
             }
             Err(e) => errors.push(format!("新增条目「{}」网络失败: {e}", diff_item.name)),
         }
@@ -2173,14 +2239,12 @@ pub async fn execute_sync_writeback(
                         ));
                     }
                 }
-                let new_rev = resp_val
-                    .as_ref()
-                    .and_then(|v| {
-                        v.as_object()
-                            .and_then(|o| get_json_ci(o, "revisiondate"))
-                            .and_then(Value::as_str)
-                            .map(ToString::to_string)
-                    });
+                let new_rev = resp_val.as_ref().and_then(|v| {
+                    v.as_object()
+                        .and_then(|o| get_json_ci(o, "revisiondate"))
+                        .and_then(Value::as_str)
+                        .map(ToString::to_string)
+                });
                 if let Some(revision) = &new_rev {
                     server_revisions.insert(local_id.clone(), revision.clone());
                 }
@@ -2200,7 +2264,10 @@ pub async fn execute_sync_writeback(
             Ok(resp) => {
                 let st = resp.status();
                 let txt = resp.text().await.unwrap_or_default();
-                errors.push(format!("更新条目「{}」失败 (HTTP {st}): {txt}", diff_item.name));
+                errors.push(format!(
+                    "更新条目「{}」失败 (HTTP {st}): {txt}",
+                    diff_item.name
+                ));
             }
             Err(e) => errors.push(format!("更新条目「{}」网络失败: {e}", diff_item.name)),
         }
@@ -2255,7 +2322,11 @@ pub async fn execute_sync_writeback(
 
     // Pruned last: a pruning failure is only a warning and must not reach the `errors` check
     // that gates the Trash step above.
-    if let Err(e) = prune_presync_backups(backup_path.parent().unwrap(), PRESYNC_BACKUP_KEEP, &backup_path) {
+    if let Err(e) = prune_presync_backups(
+        backup_path.parent().unwrap(),
+        PRESYNC_BACKUP_KEEP,
+        &backup_path,
+    ) {
         errors.push(format!("警告：{e}"));
     }
 
@@ -2383,7 +2454,11 @@ pub async fn repair_missing_uri_checksums(
 
     // Pruned last: a pruning failure is only a warning and must not reach the `errors` check
     // that gates the Trash step above.
-    if let Err(e) = prune_presync_backups(backup_path.parent().unwrap(), PRESYNC_BACKUP_KEEP, &backup_path) {
+    if let Err(e) = prune_presync_backups(
+        backup_path.parent().unwrap(),
+        PRESYNC_BACKUP_KEEP,
+        &backup_path,
+    ) {
         errors.push(format!("警告：{e}"));
     }
 
@@ -2496,10 +2571,7 @@ pub fn build_encrypted_cipher_payload(
             enc_opt(c.key_value.as_ref().map(|v| v.as_str()))?,
         );
         obj.insert("rpId".to_string(), enc_opt(c.rp_id.as_deref())?);
-        obj.insert(
-            "userHandle".to_string(),
-            enc_opt(c.user_handle.as_deref())?,
-        );
+        obj.insert("userHandle".to_string(), enc_opt(c.user_handle.as_deref())?);
         obj.insert("userName".to_string(), enc_opt(c.user_name.as_deref())?);
         obj.insert("counter".to_string(), enc_opt(c.counter.as_deref())?);
         obj.insert("rpName".to_string(), enc_opt(c.rp_name.as_deref())?);
@@ -2606,8 +2678,16 @@ mod tests {
             normalize_server_url("  HTTPS://vault.example.com/ ").unwrap(),
             "HTTPS://vault.example.com"
         );
-        for url in ["http://vault.example.com", "http://localhost:8080", "vault.example.com", "ftp://x"] {
-            assert!(normalize_server_url(url).is_err(), "{url} should be rejected");
+        for url in [
+            "http://vault.example.com",
+            "http://localhost:8080",
+            "vault.example.com",
+            "ftp://x",
+        ] {
+            assert!(
+                normalize_server_url(url).is_err(),
+                "{url} should be rejected"
+            );
         }
     }
 
@@ -2745,15 +2825,24 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
         let pass = "test-only backup phrase";
         assert!(write_presync_backup_snapshot(&conn, &tmp_dir, "short").is_err());
         let backup_path = write_presync_backup_snapshot(&conn, &tmp_dir, pass).unwrap();
-        assert!(is_presync_backup_name(backup_path.file_name().unwrap().to_str().unwrap()));
+        assert!(is_presync_backup_name(
+            backup_path.file_name().unwrap().to_str().unwrap()
+        ));
         let restored = crate::local_vault::read(&backup_path, pass).unwrap();
         assert_eq!(restored.logins.len(), conn.baseline_ciphers.len());
-        assert!(restored.logins.iter().all(|l| l.folder_name.as_deref() != Some("Work")));
+        assert!(restored
+            .logins
+            .iter()
+            .all(|l| l.folder_name.as_deref() != Some("Work")));
         assert!(backup_path.exists());
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(&backup_path).unwrap().permissions().mode() & 0o777;
+            let mode = std::fs::metadata(&backup_path)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
             assert_eq!(mode, 0o600);
         }
         let _ = std::fs::remove_dir_all(&tmp_dir);
@@ -2967,7 +3056,9 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
         );
         // FIDO2 credential must include explicit nullable keys + non-empty ISO creationDate fallback
         let fido = &payload["login"]["fido2Credentials"][0];
-        assert!(fido["creationDate"].as_str().is_some_and(|s| s.ends_with('Z')));
+        assert!(fido["creationDate"]
+            .as_str()
+            .is_some_and(|s| s.ends_with('Z')));
         assert!(fido.as_object().unwrap().contains_key("userDisplayName"));
         assert!(fido["userDisplayName"].is_null());
 
@@ -3016,7 +3107,10 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
         assert!(login_sync_changes(server, &changed).is_empty());
         changed.uris[0].match_type = Some(Value::from(3));
         changed.password_history[0].password = SecretString::from("Other");
-        assert_eq!(login_sync_changes(server, &changed), ["更新网址匹配规则", "更新密码历史"]);
+        assert_eq!(
+            login_sync_changes(server, &changed),
+            ["更新网址匹配规则", "更新密码历史"]
+        );
 
         // Shrinking password history is a server-visible change and must not count as unchanged
         let mut trimmed = server.clone();
@@ -3071,12 +3165,14 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
         let key = make_test_sym_key();
         let mut conn = empty_test_conn(key.clone());
         let enc = |s: &str| encrypt_string(s, &key).unwrap();
-        let login = |id: &str| serde_json::json!({
-            "id": id, "type": 1, "name": enc(id),
-            "login": {"username": enc("alice"), "password": enc("history-test-secret"),
-                "totp": enc("private-totp"), "uris": [{"uri": enc("https://a.example.org")}],
-                "fido2Credentials": [{"credentialId": enc("key-id"), "keyValue": enc("key-material")}]}
-        });
+        let login = |id: &str| {
+            serde_json::json!({
+                "id": id, "type": 1, "name": enc(id),
+                "login": {"username": enc("alice"), "password": enc("history-test-secret"),
+                    "totp": enc("private-totp"), "uris": [{"uri": enc("https://a.example.org")}],
+                    "fido2Credentials": [{"credentialId": enc("key-id"), "keyValue": enc("key-material")}]}
+            })
+        };
         let first = serde_json::json!({"ciphers": [login("changed"),login("gone"),login("trash"),login("same")]});
         parse_sync_response_json(&mut conn, first.as_object().unwrap(), "a".into()).unwrap();
         assert!(conn.pull_activity.is_none());
@@ -3097,13 +3193,24 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
             assert!(warning.contains(label));
         }
         let wire = serde_json::to_string(report).unwrap();
-        for secret in ["history-test-secret", "private-totp", "key-material", "key-id"] {
+        for secret in [
+            "history-test-secret",
+            "private-totp",
+            "key-material",
+            "key-id",
+        ] {
             assert!(!wire.contains(secret));
         }
         assert!(parse_sync_response_json(&mut conn, &Map::new(), "bad".into()).is_err());
         assert_eq!(conn.source_id.as_deref(), Some("b"));
         parse_sync_response_json(&mut conn, first.as_object().unwrap(), "c".into()).unwrap();
-        assert!(conn.pull_activity.as_ref().unwrap().entries.iter().any(|e| e.kind == "restored"));
+        assert!(conn
+            .pull_activity
+            .as_ref()
+            .unwrap()
+            .entries
+            .iter()
+            .any(|e| e.kind == "restored"));
         parse_sync_response_json(&mut conn, first.as_object().unwrap(), "d".into()).unwrap();
         assert!(conn.pull_activity.as_ref().unwrap().entries.is_empty());
     }
@@ -3233,11 +3340,20 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
         item.folder_id = Some("external".into());
         assert!(write_folder_id(&conn, &item, None).is_err());
         assert!(write_folder_id(&conn, &item, Some("srv-0")).is_err());
-        conn.server_folders_by_name.insert("Work".into(), "new".into());
-        assert_eq!(write_folder_id(&conn, &item, None).unwrap().as_deref(), Some("new"));
+        conn.server_folders_by_name
+            .insert("Work".into(), "new".into());
+        assert_eq!(
+            write_folder_id(&conn, &item, None).unwrap().as_deref(),
+            Some("new")
+        );
         conn.baseline_ciphers.get_mut("srv-0").unwrap().login =
             server_login(&item, Some("original".into()));
-        assert_eq!(write_folder_id(&conn, &item, Some("srv-0")).unwrap().as_deref(), Some("original"));
+        assert_eq!(
+            write_folder_id(&conn, &item, Some("srv-0"))
+                .unwrap()
+                .as_deref(),
+            Some("original")
+        );
         item.folder_name = None;
         assert_eq!(write_folder_id(&conn, &item, Some("srv-0")).unwrap(), None);
     }
@@ -3276,7 +3392,9 @@ Linear,https://linear.app,alice,NewPass!456,,,Work\n";
     fn test_prune_presync_backups_keeps_newest_and_ignores_unrelated_files() {
         let dir = std::env::temp_dir().join(format!("vaultmerge_prune_{}", Uuid::new_v4()));
         std::fs::create_dir(&dir).unwrap();
-        let name = |day: u32| format!("{PRESYNC_BACKUP_PREFIX}202601{day:02}-120000000000000-0123456789abcdef0123456789abcdef.vmvault");
+        let name = |day: u32| {
+            format!("{PRESYNC_BACKUP_PREFIX}202601{day:02}-120000000000000-0123456789abcdef0123456789abcdef.vmvault")
+        };
         for day in 1..=13 {
             std::fs::write(dir.join(name(day)), "{}").unwrap();
         }

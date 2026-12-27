@@ -87,9 +87,7 @@ export function TotpBatchImportCard({
 }: TotpBatchImportCardProps) {
   const [preview, setPreview] = useState<TotpImportPreviewDto | null>(null);
   const [choices, setChoices] = useState<Record<string, RowChoice>>({});
-  const [statusFilter, setStatusFilter] = useState<"all" | TotpMatchStatus>(
-    "all"
-  );
+  const [statusFilter, setStatusFilter] = useState<"all" | TotpMatchStatus>("all");
   const [showPasteBox, setShowPasteBox] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const [working, setWorking] = useState(false);
@@ -149,10 +147,7 @@ export function TotpBatchImportCard({
     try {
       const res = await previewTotpFile(path);
       initPreview(res);
-      onNotify(
-        `已解析 ${res.parsedCount} 条 TOTP（来自 ${res.sourceLabel}），请核对匹配结果后确认应用`,
-        "success"
-      );
+      onNotify(`已解析 ${res.parsedCount} 条 TOTP（来自 ${res.sourceLabel}），请核对匹配结果后确认应用`, "success");
     } catch (e) {
       onNotify(String(e), "error");
     } finally {
@@ -170,10 +165,7 @@ export function TotpBatchImportCard({
       setPasteText("");
       setShowPasteBox(false);
       initPreview(res);
-      onNotify(
-        `已解析 ${res.parsedCount} 条 TOTP（已清空输入区），请核对匹配结果后确认应用`,
-        "success"
-      );
+      onNotify(`已解析 ${res.parsedCount} 条 TOTP（已清空输入区），请核对匹配结果后确认应用`, "success");
     } catch (e) {
       onNotify(String(e), "error");
     } finally {
@@ -218,10 +210,7 @@ export function TotpBatchImportCard({
       if (s.overwrittenCount > 0) parts.push(`归档替换 ${s.overwrittenCount} 条`);
       if (s.createdCount > 0) parts.push(`新建 ${s.createdCount} 条`);
       if (s.skippedCount > 0) parts.push(`跳过 ${s.skippedCount} 条`);
-      onNotify(
-        `TOTP 批量导入完成：${parts.join(" · ")}（支持右上角一键撤销，同步即可写回云端）`,
-        "success"
-      );
+      onNotify(`TOTP 批量导入完成：${parts.join(" · ")}（支持右上角一键撤销，同步即可写回云端）`, "success");
     } catch (e) {
       onNotify(String(e), "error");
     } finally {
@@ -288,7 +277,7 @@ export function TotpBatchImportCard({
           (item) =>
             item.siteDisplay.toLowerCase().includes(q) ||
             item.name.toLowerCase().includes(q) ||
-            item.username.toLowerCase().includes(q)
+            item.username.toLowerCase().includes(q),
         )
       : allLogins;
     return list.slice(0, 60);
@@ -314,7 +303,9 @@ export function TotpBatchImportCard({
         >
           <AlertTriangle size={16} style={{ flexShrink: 0 }} />
           <span>
-            当前会话还没有登录条目。建议先通过<strong>「云端同步」</strong>拉取 Bitwarden / Vaultwarden 或导入主密码库，再加载 Aegis 导出的 <span className="mono">.txt</span> 文件，系统即可自动按站点与账号名匹配补齐 2FA。
+            当前会话还没有登录条目。建议先通过<strong>「云端同步」</strong>拉取 Bitwarden / Vaultwarden
+            或导入主密码库，再加载 Aegis 导出的 <span className="mono">.txt</span>{" "}
+            文件，系统即可自动按站点与账号名匹配补齐 2FA。
           </span>
         </div>
       )}
@@ -336,24 +327,17 @@ export function TotpBatchImportCard({
               Aegis / <span className="mono">otpauth://totp</span> 批量补齐 2FA
             </div>
             <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-              支持 Aegis 导出的纯文本 <span className="mono">.txt</span>（一行一条 <span className="mono">otpauth://totp/...</span>），自动按服务名与账号匹配已有登录条目并无损补齐 TOTP。
+              支持 Aegis 导出的纯文本 <span className="mono">.txt</span>（一行一条{" "}
+              <span className="mono">otpauth://totp/...</span>），自动按服务名与账号匹配已有登录条目并无损补齐 TOTP。
             </div>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={() => void handleChooseFile()}
-              disabled={isDisabled}
-            >
+            <button className="btn btn-primary btn-sm" onClick={() => void handleChooseFile()} disabled={isDisabled}>
               <FileText size={14} />
               选择 Aegis .txt 文件（推荐）
             </button>
-            <button
-              className="btn btn-sm"
-              onClick={() => setShowPasteBox((v) => !v)}
-              disabled={isDisabled}
-            >
+            <button className="btn btn-sm" onClick={() => setShowPasteBox((v) => !v)} disabled={isDisabled}>
               <ClipboardPaste size={14} />
               {showPasteBox ? "收起粘贴框" : "直接粘贴多行文本"}
             </button>
@@ -362,7 +346,8 @@ export function TotpBatchImportCard({
 
         <div style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 6 }}>
           <ShieldCheck size={14} color="var(--accent)" style={{ flexShrink: 0 }} />
-          通过文件选择器读取时，路径直通 Rust 后端解析，完整 TOTP 密钥全程不进入前端 WebView；已有不同 2FA 绝不静默覆盖。
+          通过文件选择器读取时，路径直通 Rust 后端解析，完整 TOTP 密钥全程不进入前端 WebView；已有不同 2FA
+          绝不静默覆盖。
         </div>
 
         {showPasteBox && (
@@ -370,7 +355,9 @@ export function TotpBatchImportCard({
             <textarea
               className="input mono"
               rows={6}
-              placeholder={"每行粘贴一条 otpauth://totp/... 链接，例如：\notpauth://totp/GitHub:alice@gmail.com?secret=XXXX&issuer=GitHub"}
+              placeholder={
+                "每行粘贴一条 otpauth://totp/... 链接，例如：\notpauth://totp/GitHub:alice@gmail.com?secret=XXXX&issuer=GitHub"
+              }
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               disabled={isDisabled}
@@ -412,28 +399,18 @@ export function TotpBatchImportCard({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <strong style={{ fontSize: 14.5 }}>
-                匹配预览 · {preview.sourceLabel}
-              </strong>
+              <strong style={{ fontSize: 14.5 }}>匹配预览 · {preview.sourceLabel}</strong>
               <span className="pill">共解析 {preview.parsedCount} 条</span>
               {preview.skippedDuplicates > 0 && (
                 <span className="pill">文件内重复跳过 {preview.skippedDuplicates}</span>
               )}
               {preview.skippedUnsupported > 0 && (
-                <span className="pill pill-amber">
-                  忽略非 TOTP（如 HOTP）{preview.skippedUnsupported}
-                </span>
+                <span className="pill pill-amber">忽略非 TOTP（如 HOTP）{preview.skippedUnsupported}</span>
               )}
-              {preview.invalidLines > 0 && (
-                <span className="pill pill-rose">无效行 {preview.invalidLines}</span>
-              )}
+              {preview.invalidLines > 0 && <span className="pill pill-rose">无效行 {preview.invalidLines}</span>}
             </div>
 
-            <button
-              className="btn btn-danger btn-sm"
-              onClick={() => void handleClearPreview()}
-              disabled={isDisabled}
-            >
+            <button className="btn btn-danger btn-sm" onClick={() => void handleClearPreview()} disabled={isDisabled}>
               <X size={13} />
               放弃本次批次
             </button>
@@ -488,9 +465,7 @@ export function TotpBatchImportCard({
               {visibleRows.map((row) => {
                 const choice = choices[row.importId] ?? defaultChoiceForRow(row);
                 const meta = statusMeta(row.status);
-                const selectedTarget = choice.targetItemId
-                  ? loginById.get(choice.targetItemId) ?? null
-                  : null;
+                const selectedTarget = choice.targetItemId ? (loginById.get(choice.targetItemId) ?? null) : null;
                 const isAttachMode =
                   choice.action === "attach" ||
                   choice.action === "attach_backup" ||
@@ -520,9 +495,7 @@ export function TotpBatchImportCard({
                           {row.issuer || "（无服务名）"}
                         </strong>
                         <span className={`pill ${meta.pillClass}`}>{meta.label}</span>
-                        {row.inferredDomain && (
-                          <span className="pill mono">{row.inferredDomain}</span>
-                        )}
+                        {row.inferredDomain && <span className="pill mono">{row.inferredDomain}</span>}
                       </div>
                       <div
                         className="mono truncate"
@@ -548,9 +521,7 @@ export function TotpBatchImportCard({
                               nextAction === "attach_overwrite";
                             updateRowChoice(row.importId, {
                               action: nextAction,
-                              targetItemId: needsTarget
-                                ? choice.targetItemId ?? row.recommendedTargetId
-                                : null,
+                              targetItemId: needsTarget ? (choice.targetItemId ?? row.recommendedTargetId) : null,
                             });
                           }}
                           disabled={isDisabled}
@@ -595,17 +566,16 @@ export function TotpBatchImportCard({
                               <option value="">-- 请选择目标条目 --</option>
                               {row.candidates.map((c) => (
                                 <option key={c.itemId} value={c.itemId}>
-                                  {c.siteDisplay} · {c.username || "无用户名"} ({c.name})
-                                  {c.hasTotp ? " [已有2FA]" : ""} — {c.reason}
+                                  {c.siteDisplay} · {c.username || "无用户名"} ({c.name}){c.hasTotp ? " [已有2FA]" : ""}{" "}
+                                  — {c.reason}
                                 </option>
                               ))}
-                              {selectedTarget &&
-                                !row.candidates.some((c) => c.itemId === selectedTarget.id) && (
-                                  <option value={selectedTarget.id}>
-                                    [已手动选择] {selectedTarget.siteDisplay} ·{" "}
-                                    {selectedTarget.username || "无用户名"} ({selectedTarget.name})
-                                  </option>
-                                )}
+                              {selectedTarget && !row.candidates.some((c) => c.itemId === selectedTarget.id) && (
+                                <option value={selectedTarget.id}>
+                                  [已手动选择] {selectedTarget.siteDisplay} · {selectedTarget.username || "无用户名"} (
+                                  {selectedTarget.name})
+                                </option>
+                              )}
                             </select>
                           ) : selectedTarget ? (
                             <div
@@ -621,8 +591,8 @@ export function TotpBatchImportCard({
                               title={`${selectedTarget.siteDisplay} · ${selectedTarget.username} (${selectedTarget.name})`}
                             >
                               <Link2 size={13} style={{ flexShrink: 0 }} />
-                              {selectedTarget.siteDisplay} ·{" "}
-                              {selectedTarget.username || "无用户名"} ({selectedTarget.name})
+                              {selectedTarget.siteDisplay} · {selectedTarget.username || "无用户名"} (
+                              {selectedTarget.name})
                             </div>
                           ) : (
                             <span style={{ fontSize: 12, color: "var(--warning)" }}>
@@ -664,11 +634,7 @@ export function TotpBatchImportCard({
               onClick={() => void handleApply()}
               disabled={
                 isDisabled ||
-                plannedSummary.attach +
-                  plannedSummary.backup +
-                  plannedSummary.overwrite +
-                  plannedSummary.create ===
-                  0
+                plannedSummary.attach + plannedSummary.backup + plannedSummary.overwrite + plannedSummary.create === 0
               }
             >
               <CheckCircle2 size={15} />
@@ -687,10 +653,7 @@ export function TotpBatchImportCard({
             setPickerQuery("");
           }}
         >
-          <div
-            className="modal-panel"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <strong style={{ fontSize: 15 }}>选择要绑定 2FA 的已有登录条目</strong>
               <button
@@ -749,7 +712,10 @@ export function TotpBatchImportCard({
                         <span className="pill pill-emerald">待补齐 2FA</span>
                       )}
                     </div>
-                    <div className="mono truncate" style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>
+                    <div
+                      className="mono truncate"
+                      style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}
+                    >
                       {item.username || "（无用户名）"}
                     </div>
                   </button>

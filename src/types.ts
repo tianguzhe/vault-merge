@@ -1,8 +1,4 @@
-export type SourceKind =
-  | "bitwarden_json"
-  | "apple_csv"
-  | "one_password_csv"
-  | "one_password_1_pux";
+export type SourceKind = "bitwarden_json" | "apple_csv" | "one_password_csv" | "one_password_1_pux";
 
 export interface ImportSource {
   id: string;
@@ -186,14 +182,7 @@ export interface UpdateItemPatch {
   removePasskeyFingerprints?: string[];
 }
 
-export type ActiveTab =
-  | "overview"
-  | "vault"
-  | "import"
-  | "sync"
-  | "conflicts"
-  | "clusters"
-  | "audit";
+export type ActiveTab = "overview" | "vault" | "import" | "sync" | "conflicts" | "clusters" | "audit";
 
 export interface TwoFactorProviderDto {
   code: number;
@@ -310,12 +299,7 @@ export interface SyncWritebackResponseDto {
   snapshot: VaultSnapshotDto;
 }
 
-export type TotpMatchStatus =
-  | "exact_attach"
-  | "already_same"
-  | "conflict"
-  | "ambiguous"
-  | "unmatched";
+export type TotpMatchStatus = "exact_attach" | "already_same" | "conflict" | "ambiguous" | "unmatched";
 
 export interface TotpMatchCandidateDto {
   itemId: string;
@@ -348,12 +332,7 @@ export interface TotpImportPreviewDto {
   rows: TotpImportRowDto[];
 }
 
-export type TotpImportActionKind =
-  | "attach"
-  | "attach_backup"
-  | "attach_overwrite"
-  | "create_new"
-  | "skip";
+export type TotpImportActionKind = "attach" | "attach_backup" | "attach_overwrite" | "create_new" | "skip";
 
 export interface TotpImportDecisionDto {
   importId: string;

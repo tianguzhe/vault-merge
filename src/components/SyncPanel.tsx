@@ -51,21 +51,18 @@ interface SyncPanelProps {
 }
 
 export function SyncPanel({
-  busy, setBusy,
+  busy,
+  setBusy,
   connection,
   snapshotVersion,
   onConnectionChange,
   onSnapshotUpdate,
   onNotify,
 }: SyncPanelProps) {
-  const [serverUrl, setServerUrl] = useState(
-    connection.serverUrl || "https://"
-  );
+  const [serverUrl, setServerUrl] = useState(connection.serverUrl || "https://");
   const [email, setEmail] = useState(connection.email || "");
   const [masterPassword, setMasterPassword] = useState("");
-  const [twoFactorProviders, setTwoFactorProviders] = useState<
-    TwoFactorProviderDto[]
-  >([]);
+  const [twoFactorProviders, setTwoFactorProviders] = useState<TwoFactorProviderDto[]>([]);
   const [selected2fa, setSelected2fa] = useState<number | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const previewVersion = useRef(0);
@@ -75,8 +72,7 @@ export function SyncPanel({
   const [backupDir, setBackupDir] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [trashExpanded, setTrashExpanded] = useState(false);
-  const [lastWriteback, setLastWriteback] =
-    useState<SyncWritebackResultDto | null>(null);
+  const [lastWriteback, setLastWriteback] = useState<SyncWritebackResultDto | null>(null);
   // Two-click confirmation before a refresh discards un-written local edits (key = action).
   const [discardArmed, setDiscardArmed] = useState<string | null>(null);
   const pendingLocalChanges = diffPlan?.pendingLocalChanges ?? 0;
@@ -99,7 +95,7 @@ export function SyncPanel({
     setDiscardArmed(actionKey);
     onNotify(
       `本地有 ${pendingLocalChanges} 项针对云端条目的修改尚未回写，${actionLabel}会丢弃它们。确认放弃请在 4 秒内再次点击。`,
-      "error"
+      "error",
     );
     return false;
   }
@@ -182,7 +178,7 @@ export function SyncPanel({
         pulled.reconnectKeptCount > 0
           ? `拉取完成：${pulled.connection.pulledLoginCount} 条个人登录已载入；上次连接中有 ${pulled.reconnectKeptCount} 条本地修改或云端已删除的条目被保留，请在下方变更清单中核对`
           : `拉取完成：${pulled.connection.pulledLoginCount} 条个人登录已解密载入工作台`,
-        "success"
+        "success",
       );
     } catch (err) {
       onNotify(String(err), "error");
@@ -199,10 +195,7 @@ export function SyncPanel({
       onConnectionChange(pulled.connection);
       onSnapshotUpdate(pulled.snapshot);
       setLastWriteback(null);
-      onNotify(
-        `已拉取最新云端密码库（${pulled.connection.pulledLoginCount} 条登录）`,
-        "success"
-      );
+      onNotify(`已拉取最新云端密码库（${pulled.connection.pulledLoginCount} 条登录）`, "success");
     } catch (err) {
       onNotify(String(err), "error");
       // The backend may have refused because of local changes the cached preview missed;
@@ -250,12 +243,12 @@ export function SyncPanel({
       if (res.result.errors.length === 0) {
         onNotify(
           `已从服务器回收站原样恢复 ${res.result.restoredCount} 条记录（含全部 Passkey）并重新拉取完毕`,
-          "success"
+          "success",
         );
       } else {
         onNotify(
           `已恢复 ${res.result.restoredCount} 条，但有 ${res.result.errors.length} 条失败: ${res.result.errors[0]}`,
-          "error"
+          "error",
         );
       }
     } catch (err) {
@@ -276,12 +269,12 @@ export function SyncPanel({
       if (res.result.errors.length === 0) {
         onNotify(
           `已批量补齐 ${res.result.updatedCount} 条记录的云端 uriChecksum 校验，在 Bitwarden 客户端同步后即可正常显示网址`,
-          "success"
+          "success",
         );
       } else {
         onNotify(
           `批量修复完成（更新 ${res.result.updatedCount} 条），但有 ${res.result.errors.length} 条警告，请查看详情`,
-          "error"
+          "error",
         );
       }
       await refreshDiff();
@@ -304,13 +297,10 @@ export function SyncPanel({
       if (res.result.errors.length === 0) {
         onNotify(
           `安全回写完成：新增 ${res.result.createdCount}、更新 ${res.result.updatedCount}、移入回收站 ${res.result.trashedCount}`,
-          "success"
+          "success",
         );
       } else {
-        onNotify(
-          `回写完成但有 ${res.result.errors.length} 条警告，请查看下方详情`,
-          "error"
-        );
+        onNotify(`回写完成但有 ${res.result.errors.length} 条警告，请查看下方详情`, "error");
       }
       await refreshDiff();
     } catch (err) {
@@ -327,19 +317,14 @@ export function SyncPanel({
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <Cloud size={20} color="var(--accent)" />
             <div>
-              <div style={{ fontSize: 16, fontWeight: 600 }}>
-                连接 Bitwarden / Vaultwarden 服务器
-              </div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>连接 Bitwarden / Vaultwarden 服务器</div>
               <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 2 }}>
                 原生 Rust 客户端，自动探测 PBKDF2 / Argon2id 参数并支持两步验证（2FA）
               </div>
             </div>
           </div>
 
-          <form
-            onSubmit={handleLogin}
-            style={{ display: "flex", flexDirection: "column", gap: 13 }}
-          >
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 13 }}>
             <div className="field-row">
               <label className="field-label" htmlFor="bw-server">
                 服务器地址（支持自托管 Vaultwarden 或官方 Bitwarden）
@@ -397,7 +382,16 @@ export function SyncPanel({
                   gap: 10,
                 }}
               >
-                <div style={{ fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, color: "var(--accent)" }}>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    color: "var(--accent)",
+                  }}
+                >
                   <KeyRound size={15} />
                   需要两步验证（2FA）
                 </div>
@@ -424,12 +418,7 @@ export function SyncPanel({
               </div>
             )}
 
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={busy}
-              style={{ marginTop: 4 }}
-            >
+            <button type="submit" className="btn btn-primary" disabled={busy} style={{ marginTop: 4 }}>
               <CloudDownload size={15} />
               {busy ? "正在本地派生密钥并认证..." : "登录并拉取密码库"}
             </button>
@@ -437,15 +426,26 @@ export function SyncPanel({
         </div>
 
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 600, color: "var(--accent)", display: "flex", alignItems: "center", gap: 7 }}>
+          <div
+            style={{
+              fontSize: 13.5,
+              fontWeight: 600,
+              color: "var(--accent)",
+              display: "flex",
+              alignItems: "center",
+              gap: 7,
+            }}
+          >
             <Lock size={14} />
             端到端零信任安全保障
           </div>
           <div style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.7 }}>
-            • 通过 <span className="mono">/identity/accounts/prelogin</span> 自动识别 PBKDF2-SHA256 与 Argon2id 参数。<br />
-            • 本地完成主密钥派生、HKDF-Expand 与 AES-256-CBC-HMAC 认证加解密；主密码派生后立即调用 <span className="mono">zeroize()</span> 擦除。<br />
-            • 仅同步个人库条目，自动保护并跳过组织（Organization）条目，防止误改共享凭据。<br />
-            • 回写服务器前<strong>强制自动落盘一份 加密快照</strong>，且重复条目默认移入服务器回收站（Soft Delete）而非硬删除。
+            • 通过 <span className="mono">/identity/accounts/prelogin</span> 自动识别 PBKDF2-SHA256 与 Argon2id 参数。
+            <br />• 本地完成主密钥派生、HKDF-Expand 与 AES-256-CBC-HMAC 认证加解密；主密码派生后立即调用{" "}
+            <span className="mono">zeroize()</span> 擦除。
+            <br />• 仅同步个人库条目，自动保护并跳过组织（Organization）条目，防止误改共享凭据。
+            <br />• 回写服务器前<strong>强制自动落盘一份 加密快照</strong>，且重复条目默认移入服务器回收站（Soft
+            Delete）而非硬删除。
           </div>
         </div>
       </div>
@@ -454,13 +454,19 @@ export function SyncPanel({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      {backupAction && <BackupPrompt dir={backupDir} choose={handleChooseBackupDir}
-        action={backupAction} cancel={() => setBackupAction(null)}
-        submit={password => {
-          setBackupAction(null);
-          if (backupAction === "repair") void handleRepairUriChecksums(password);
-          else void handleExecuteWriteback(password);
-        }} />}
+      {backupAction && (
+        <BackupPrompt
+          dir={backupDir}
+          choose={handleChooseBackupDir}
+          action={backupAction}
+          cancel={() => setBackupAction(null)}
+          submit={(password) => {
+            setBackupAction(null);
+            if (backupAction === "repair") void handleRepairUriChecksums(password);
+            else void handleExecuteWriteback(password);
+          }}
+        />
+      )}
       {/* Connection status card */}
       <div
         className="card"
@@ -480,20 +486,13 @@ export function SyncPanel({
             <strong className="mono" style={{ fontSize: 14 }}>
               {connection.serverUrl}
             </strong>
-            <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
-              ({connection.email})
-            </span>
+            <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>({connection.email})</span>
           </div>
           <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
             已拉取个人登录 <strong>{connection.pulledLoginCount}</strong> 条
-            {connection.orgSkippedCount > 0 && (
-              <> · 已安全跳过组织条目 {connection.orgSkippedCount} 条</>
-            )}
+            {connection.orgSkippedCount > 0 && <> · 已安全跳过组织条目 {connection.orgSkippedCount} 条</>}
             {connection.undecryptableSkippedCount > 0 && (
-              <span
-                style={{ color: "var(--warning)" }}
-                title={connection.firstDecryptError ?? undefined}
-              >
+              <span style={{ color: "var(--warning)" }} title={connection.firstDecryptError ?? undefined}>
                 {" "}
                 · ⚠️ {connection.undecryptableSkippedCount} 条因解密失败已跳过（不会被回写或移入回收站）
               </span>
@@ -502,9 +501,7 @@ export function SyncPanel({
               <>
                 {" "}
                 · 最近同步：
-                <span className="mono">
-                  {formatRevision(connection.lastSyncedAt)}
-                </span>
+                <span className="mono">{formatRevision(connection.lastSyncedAt)}</span>
               </>
             )}
           </div>
@@ -513,26 +510,22 @@ export function SyncPanel({
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button className="btn btn-sm" onClick={handlePull} disabled={busy}>
             <CloudDownload size={14} />
-            {discardArmed === "pull"
-              ? `再次点击：放弃 ${pendingLocalChanges} 项本地修改并拉取`
-              : "重新拉取云端库"}
+            {discardArmed === "pull" ? `再次点击：放弃 ${pendingLocalChanges} 项本地修改并拉取` : "重新拉取云端库"}
           </button>
           <button className="btn btn-sm" onClick={refreshDiff} disabled={busy}>
             <RefreshCw size={14} />
             刷新差异清单
           </button>
-          <button
-            className="btn btn-danger btn-sm"
-            onClick={handleDisconnect}
-            disabled={busy}
-          >
+          <button className="btn btn-danger btn-sm" onClick={handleDisconnect} disabled={busy}>
             <CloudOff size={14} />
             断开并擦除密钥
           </button>
         </div>
       </div>
 
-      {connection.lastSyncedAt && <PullReport key={connection.pullActivity?.pulledAt} report={connection.pullActivity} />}
+      {connection.lastSyncedAt && (
+        <PullReport key={connection.pullActivity?.pulledAt} report={connection.pullActivity} />
+      )}
 
       {/* One-click batch repair for missing uriChecksum on server */}
       {connection.missingUriChecksumCount > 0 && (
@@ -549,19 +542,25 @@ export function SyncPanel({
           }}
         >
           <div style={{ flex: 1, minWidth: 260 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 7, color: "var(--warning)" }}>
+            <div
+              style={{
+                fontSize: 14,
+                fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: 7,
+                color: "var(--warning)",
+              }}
+            >
               <Wrench size={15} />
               检测到云端有 {connection.missingUriChecksumCount} 条登录缺少 URI 校验（uriChecksum）
             </div>
             <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4, lineHeight: 1.55 }}>
-              新版 Bitwarden 客户端需要 <span className="mono">uriChecksum</span> 才会正常显示网址（Website URI）。无需逐条重新编辑，输入独立备份口令后，先保存加密快照，再批量补齐。
+              新版 Bitwarden 客户端需要 <span className="mono">uriChecksum</span> 才会正常显示网址（Website
+              URI）。无需逐条重新编辑，输入独立备份口令后，先保存加密快照，再批量补齐。
             </div>
           </div>
-          <button
-            className="btn btn-primary btn-sm"
-            onClick={() => setBackupAction("repair")}
-            disabled={busy}
-          >
+          <button className="btn btn-primary btn-sm" onClick={() => setBackupAction("repair")} disabled={busy}>
             <Wrench size={13} />
             一键批量修复（{connection.missingUriChecksumCount} 条）
           </button>
@@ -607,7 +606,16 @@ export function SyncPanel({
                 <ChevronRight size={16} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
               )}
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    fontSize: 14,
+                    fontWeight: 600,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    flexWrap: "wrap",
+                  }}
+                >
                   <RotateCcw size={14} color="var(--accent)" />
                   服务器回收站可恢复条目（{connection.trashedItems.length} 条）
                   <span style={{ fontSize: 11.5, fontWeight: 400, color: "var(--text-muted)" }}>
@@ -616,27 +624,18 @@ export function SyncPanel({
                 </div>
                 {trashExpanded && (
                   <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 3 }}>
-                    调用 Vaultwarden <span className="mono">/restore</span> 接口原样恢复（保留原始 UUID、Passkey 与全部字段）
+                    调用 Vaultwarden <span className="mono">/restore</span> 接口原样恢复（保留原始 UUID、Passkey
+                    与全部字段）
                   </div>
                 )}
               </div>
             </div>
 
-            <div
-              style={{ display: "flex", alignItems: "center", gap: 8 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                className="btn btn-sm"
-                onClick={() => setTrashExpanded((v) => !v)}
-              >
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }} onClick={(e) => e.stopPropagation()}>
+              <button className="btn btn-sm" onClick={() => setTrashExpanded((v) => !v)}>
                 {trashExpanded ? "收起" : "展开"}
               </button>
-              <button
-                className="btn btn-primary btn-sm"
-                onClick={() => handleRestoreTrash([])}
-                disabled={busy}
-              >
+              <button className="btn btn-primary btn-sm" onClick={() => handleRestoreTrash([])} disabled={busy}>
                 <RotateCcw size={13} />
                 一键恢复全部（{connection.trashedItems.length} 条）
               </button>
@@ -661,7 +660,9 @@ export function SyncPanel({
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: 1 }}>
-                    <strong className="truncate" title={t.name}>{t.name}</strong>
+                    <strong className="truncate" title={t.name}>
+                      {t.name}
+                    </strong>
                     <span
                       className="mono truncate"
                       style={{ color: "var(--text-secondary)" }}
@@ -675,15 +676,14 @@ export function SyncPanel({
                       </span>
                     )}
                     {t.hasTotp && <span className="pill pill-emerald">2FA</span>}
-                    <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    <span
+                      className="mono"
+                      style={{ fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap", flexShrink: 0 }}
+                    >
                       {t.deletedDate.slice(0, 19).replace("T", " ")}
                     </span>
                   </div>
-                  <button
-                    className="btn btn-sm"
-                    onClick={() => handleRestoreTrash([t.serverId])}
-                    disabled={busy}
-                  >
+                  <button className="btn btn-sm" onClick={() => handleRestoreTrash([t.serverId])} disabled={busy}>
                     恢复
                   </button>
                 </div>
@@ -698,10 +698,7 @@ export function SyncPanel({
         <div
           className="card"
           style={{
-            borderColor:
-              lastWriteback.errors.length === 0
-                ? "var(--action)"
-                : "var(--warning)",
+            borderColor: lastWriteback.errors.length === 0 ? "var(--action)" : "var(--warning)",
             display: "flex",
             flexDirection: "column",
             gap: 8,
@@ -709,9 +706,8 @@ export function SyncPanel({
         >
           <div style={{ fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
             <CheckCircle2 size={16} color="var(--accent)" />
-            回写同步已执行：新增文件夹 {lastWriteback.foldersCreated} · 新增条目{" "}
-            {lastWriteback.createdCount} · 更新条目 {lastWriteback.updatedCount} · 移入回收站{" "}
-            {lastWriteback.trashedCount}
+            回写同步已执行：新增文件夹 {lastWriteback.foldersCreated} · 新增条目 {lastWriteback.createdCount} · 更新条目{" "}
+            {lastWriteback.updatedCount} · 移入回收站 {lastWriteback.trashedCount}
           </div>
           <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.5, wordBreak: "break-all" }}>
             写前加密快照已保存至：
@@ -733,7 +729,15 @@ export function SyncPanel({
       {/* Diff preview & confirmation */}
       {diffPlan && (
         <div className="card" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 10,
+            }}
+          >
             <div style={{ fontSize: 15, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
               <CloudUpload size={16} color="var(--accent)" />
               安全回写变更差异预览
@@ -747,9 +751,7 @@ export function SyncPanel({
               <span className="pill pill-emerald">
                 <PlusCircle size={11} /> +{diffPlan.creates.length} 新增
               </span>
-              <span className="pill pill-amber">
-                ~{diffPlan.updates.length} 更新
-              </span>
+              <span className="pill pill-amber">~{diffPlan.updates.length} 更新</span>
               <span className="pill pill-rose">
                 <Trash2 size={11} /> {diffPlan.trashes.length} 移入回收站
               </span>
@@ -771,9 +773,7 @@ export function SyncPanel({
             <>
               {diffPlan.foldersToCreate.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div className="field-label">
-                    将新建文件夹 ({diffPlan.foldersToCreate.length})
-                  </div>
+                  <div className="field-label">将新建文件夹 ({diffPlan.foldersToCreate.length})</div>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {diffPlan.foldersToCreate.map((f) => (
                       <span key={f} className="pill pill-primary">
@@ -850,11 +850,7 @@ export function SyncPanel({
                       </span>
                     </span>
                   </div>
-                  <button
-                    className="btn btn-sm"
-                    onClick={handleChooseBackupDir}
-                    disabled={busy}
-                  >
+                  <button className="btn btn-sm" onClick={handleChooseBackupDir} disabled={busy}>
                     更改备份目录
                   </button>
                 </div>
@@ -878,11 +874,7 @@ export function SyncPanel({
                       cursor: "pointer",
                     }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={confirmed}
-                      onChange={(e) => setConfirmed(e.target.checked)}
-                    />
+                    <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
                     <AlertTriangle size={14} color="var(--warning)" />
                     我已核对以上变更清单，同意先落盘本地快照备份再安全回写服务器
                   </label>
@@ -905,15 +897,7 @@ export function SyncPanel({
   );
 }
 
-function DiffSection({
-  title,
-  badgeClass,
-  items,
-}: {
-  title: string;
-  badgeClass: string;
-  items: SyncDiffItemDto[];
-}) {
+function DiffSection({ title, badgeClass, items }: { title: string; badgeClass: string; items: SyncDiffItemDto[] }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
       <div className="field-label">{title}</div>
@@ -936,16 +920,28 @@ function DiffSection({
               padding: "9px 12px",
               borderRadius: 8,
               background: "var(--bg-canvas)",
-              border: it.dataLossWarning
-                ? "1px solid var(--warning)"
-                : "1px solid var(--border-subtle)",
+              border: it.dataLossWarning ? "1px solid var(--warning)" : "1px solid var(--border-subtle)",
               fontSize: 12.5,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                flexWrap: "wrap",
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, flex: "1 1 220px" }}>
-                <strong className="truncate" title={it.siteDisplay}>{it.siteDisplay}</strong>
-                <span className="mono truncate" style={{ color: "var(--text-secondary)" }} title={it.username || "（无用户名）"}>
+                <strong className="truncate" title={it.siteDisplay}>
+                  {it.siteDisplay}
+                </strong>
+                <span
+                  className="mono truncate"
+                  style={{ color: "var(--text-secondary)" }}
+                  title={it.username || "（无用户名）"}
+                >
                   {it.username || "（无用户名）"}
                 </span>
                 <span className="truncate" style={{ color: "var(--text-muted)" }} title={it.name}>
@@ -982,7 +978,13 @@ function DiffSection({
   );
 }
 
-function BackupPrompt({ dir, action, choose, cancel, submit }: {
+function BackupPrompt({
+  dir,
+  action,
+  choose,
+  cancel,
+  submit,
+}: {
   dir: string | null;
   action: "repair" | "write";
   choose: () => void;
@@ -991,31 +993,62 @@ function BackupPrompt({ dir, action, choose, cancel, submit }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
   const label = action === "repair" ? "修复网址校验" : "回写服务器";
-  return <dialog ref={dialog} className="organize local-vault" aria-labelledby="backup-title" onCancel={cancel}>
-    <h2 id="backup-title"><ShieldCheck size={19} />{label}前保存加密快照</h2>
-    <span>请设置独立口令，每次操作需输入，遗失无法找回。备份失败将停止写入。每个目录按账号保留最近 10 份自动快照。</span>
-    <div style={{ overflowWrap: "anywhere" }}>{dir ?? "默认应用数据目录/presync-backups"}</div>
-    <button className="btn btn-sm" onClick={choose}>更改备份目录</button>
-    <form onSubmit={event => {
-      event.preventDefault();
-      const data = new FormData(event.currentTarget);
-      const password = String(data.get("password") ?? "");
-      if (Array.from(password.trim()).length < 12 || password !== data.get("confirm")) {
-        setError("请使用至少 12 个字符的口令，并确保两次输入一致。");
-        return;
-      }
-      event.currentTarget.reset();
-      submit(password);
-    }}>
-      <input className="input" name="password" type="password" autoComplete="off" required aria-label="快照口令" placeholder="独立备份口令，至少 12 个字符" />
-      <input className="input" name="confirm" type="password" autoComplete="off" required aria-label="确认快照口令" placeholder="再次输入备份口令" />
-      {error && <div role="alert">{error}</div>}
-      <div className="organize-actions">
-        <button className="btn" type="button" onClick={cancel}>取消</button>
-        <button className="btn btn-primary">备份并{label}</button>
-      </div>
-    </form>
-  </dialog>;
+  return (
+    <dialog ref={dialog} className="organize local-vault" aria-labelledby="backup-title" onCancel={cancel}>
+      <h2 id="backup-title">
+        <ShieldCheck size={19} />
+        {label}前保存加密快照
+      </h2>
+      <span>
+        请设置独立口令，每次操作需输入，遗失无法找回。备份失败将停止写入。每个目录按账号保留最近 10 份自动快照。
+      </span>
+      <div style={{ overflowWrap: "anywhere" }}>{dir ?? "默认应用数据目录/presync-backups"}</div>
+      <button className="btn btn-sm" onClick={choose}>
+        更改备份目录
+      </button>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const password = String(data.get("password") ?? "");
+          if (Array.from(password.trim()).length < 12 || password !== data.get("confirm")) {
+            setError("请使用至少 12 个字符的口令，并确保两次输入一致。");
+            return;
+          }
+          event.currentTarget.reset();
+          submit(password);
+        }}
+      >
+        <input
+          className="input"
+          name="password"
+          type="password"
+          autoComplete="off"
+          required
+          aria-label="快照口令"
+          placeholder="独立备份口令，至少 12 个字符"
+        />
+        <input
+          className="input"
+          name="confirm"
+          type="password"
+          autoComplete="off"
+          required
+          aria-label="确认快照口令"
+          placeholder="再次输入备份口令"
+        />
+        {error && <div role="alert">{error}</div>}
+        <div className="organize-actions">
+          <button className="btn" type="button" onClick={cancel}>
+            取消
+          </button>
+          <button className="btn btn-primary">备份并{label}</button>
+        </div>
+      </form>
+    </dialog>
+  );
 }

@@ -103,8 +103,8 @@ pub struct ParsedTotpBatch {
 }
 
 pub fn parse_totp_file(path: &Path) -> Result<ParsedTotpBatch, String> {
-    let mut raw = std::fs::read_to_string(path)
-        .map_err(|e| format!("读取 TOTP 文本文件失败: {e}"))?;
+    let mut raw =
+        std::fs::read_to_string(path).map_err(|e| format!("读取 TOTP 文本文件失败: {e}"))?;
     let label = path
         .file_name()
         .and_then(|n| n.to_str())
@@ -141,10 +141,7 @@ pub fn parse_totp_lines(content: &str, source_label: &str) -> ParsedTotpBatch {
             continue;
         }
 
-        let otp_type = parsed_url
-            .host_str()
-            .unwrap_or("")
-            .to_ascii_lowercase();
+        let otp_type = parsed_url.host_str().unwrap_or("").to_ascii_lowercase();
         let is_steam_host = otp_type == "steam";
         if otp_type != "totp" && !is_steam_host {
             // e.g. hotp / motp / yandex — Bitwarden login.totp does not support counter-based HOTP
@@ -385,7 +382,12 @@ fn score_candidates(
                     reasons.push("账号前缀一致");
                 }
             }
-        } else if site_matched && site_counts.get(item.site_key.as_str()).copied().unwrap_or(0) == 1
+        } else if site_matched
+            && site_counts
+                .get(item.site_key.as_str())
+                .copied()
+                .unwrap_or(0)
+                == 1
         {
             // Unique account for this site in the entire vault
             score += 30;
@@ -654,7 +656,10 @@ not-a-valid-uri\n";
         assert_eq!(batch.entries[0].issuer, "GitHub");
         assert_eq!(batch.entries[0].account, "alice@gmail.com");
         assert_eq!(batch.entries[0].inferred_domains, vec!["github.com"]);
-        assert_eq!(batch.entries[0].normalized_secret.as_str(), "JBSWY3DPEHPK3PXP");
+        assert_eq!(
+            batch.entries[0].normalized_secret.as_str(),
+            "JBSWY3DPEHPK3PXP"
+        );
 
         assert_eq!(batch.entries[1].issuer, "Cloudflare");
         assert_eq!(batch.entries[1].account, "ops@example.com");

@@ -72,10 +72,20 @@ pub fn parse_vault_file(
         SourceKind::BitwardenJson => {
             parse_bitwarden_json_str(&content, &source_id, &file_name, is_primary)
         }
-        SourceKind::AppleCsv => parse_csv_str(&content, SourceKind::AppleCsv, &source_id, &file_name, is_primary),
-        SourceKind::OnePasswordCsv => {
-            parse_csv_str(&content, SourceKind::OnePasswordCsv, &source_id, &file_name, is_primary)
-        }
+        SourceKind::AppleCsv => parse_csv_str(
+            &content,
+            SourceKind::AppleCsv,
+            &source_id,
+            &file_name,
+            is_primary,
+        ),
+        SourceKind::OnePasswordCsv => parse_csv_str(
+            &content,
+            SourceKind::OnePasswordCsv,
+            &source_id,
+            &file_name,
+            is_primary,
+        ),
         SourceKind::OnePassword1Pux => Err(ParseError::Format(
             "1Password .1pux 文件必须是 ZIP 格式的 .1pux 压缩包".to_string(),
         )),
@@ -162,9 +172,10 @@ pub fn parse_bitwarden_json_str(
         }
     }
 
-    let items_arr = obj.get("items").and_then(Value::as_array).ok_or_else(|| {
-        ParseError::Format("Bitwarden JSON 缺少 items 数组字段".to_string())
-    })?;
+    let items_arr = obj
+        .get("items")
+        .and_then(Value::as_array)
+        .ok_or_else(|| ParseError::Format("Bitwarden JSON 缺少 items 数组字段".to_string()))?;
 
     let mut logins = Vec::new();
     let mut non_logins = Vec::new();
@@ -377,18 +388,54 @@ pub fn parse_bitwarden_json_str(
                     }
                     fido2_credentials.push(PasskeyCredential {
                         credential_id,
-                        key_type: c_obj.get("keyType").and_then(Value::as_str).map(ToString::to_string),
-                        key_algorithm: c_obj.get("keyAlgorithm").and_then(Value::as_str).map(ToString::to_string),
-                        key_curve: c_obj.get("keyCurve").and_then(Value::as_str).map(ToString::to_string),
-                        key_value: c_obj.get("keyValue").and_then(Value::as_str).map(SecretString::from),
-                        rp_id: c_obj.get("rpId").and_then(Value::as_str).map(ToString::to_string),
-                        user_handle: c_obj.get("userHandle").and_then(Value::as_str).map(ToString::to_string),
-                        user_name: c_obj.get("userName").and_then(Value::as_str).map(ToString::to_string),
-                        counter: c_obj.get("counter").and_then(Value::as_str).map(ToString::to_string),
-                        rp_name: c_obj.get("rpName").and_then(Value::as_str).map(ToString::to_string),
-                        user_display_name: c_obj.get("userDisplayName").and_then(Value::as_str).map(ToString::to_string),
-                        discoverable: c_obj.get("discoverable").and_then(Value::as_str).map(ToString::to_string),
-                        creation_date: c_obj.get("creationDate").and_then(Value::as_str).map(ToString::to_string),
+                        key_type: c_obj
+                            .get("keyType")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        key_algorithm: c_obj
+                            .get("keyAlgorithm")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        key_curve: c_obj
+                            .get("keyCurve")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        key_value: c_obj
+                            .get("keyValue")
+                            .and_then(Value::as_str)
+                            .map(SecretString::from),
+                        rp_id: c_obj
+                            .get("rpId")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        user_handle: c_obj
+                            .get("userHandle")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        user_name: c_obj
+                            .get("userName")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        counter: c_obj
+                            .get("counter")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        rp_name: c_obj
+                            .get("rpName")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        user_display_name: c_obj
+                            .get("userDisplayName")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        discoverable: c_obj
+                            .get("discoverable")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
+                        creation_date: c_obj
+                            .get("creationDate")
+                            .and_then(Value::as_str)
+                            .map(ToString::to_string),
                         extra,
                     });
                 }
@@ -467,7 +514,11 @@ pub fn parse_bitwarden_json_str(
 
     let source = ImportSource {
         id: source_id.to_string(),
-        label: format!("{} · {}", SourceKind::BitwardenJson.display_name(), file_name),
+        label: format!(
+            "{} · {}",
+            SourceKind::BitwardenJson.display_name(),
+            file_name
+        ),
         file_name: file_name.to_string(),
         kind: SourceKind::BitwardenJson,
         is_primary,
@@ -708,9 +759,9 @@ pub fn parse_onepassword_1pux_bytes(
 
     let mut data_str = Zeroizing::new(String::new());
     {
-        let mut entry = archive.by_name("export.data").map_err(|_| {
-            ParseError::Format(".1pux 文件中缺少 export.data".to_string())
-        })?;
+        let mut entry = archive
+            .by_name("export.data")
+            .map_err(|_| ParseError::Format(".1pux 文件中缺少 export.data".to_string()))?;
         entry.read_to_string(&mut data_str)?;
     }
 
@@ -821,10 +872,7 @@ pub fn parse_onepassword_1pux_bytes(
                 if let Some(det) = details {
                     if let Some(login_fields) = det.get("loginFields").and_then(Value::as_array) {
                         for lf in login_fields {
-                            let desig = lf
-                                .get("designation")
-                                .and_then(Value::as_str)
-                                .unwrap_or("");
+                            let desig = lf.get("designation").and_then(Value::as_str).unwrap_or("");
                             let val = lf.get("value").and_then(Value::as_str).unwrap_or("");
                             match desig {
                                 "username" if username.is_empty() => username = val.to_string(),
@@ -1010,7 +1058,11 @@ pub fn parse_onepassword_1pux_bytes(
 
     let source = ImportSource {
         id: source_id.to_string(),
-        label: format!("{} · {}", SourceKind::OnePassword1Pux.display_name(), file_name),
+        label: format!(
+            "{} · {}",
+            SourceKind::OnePassword1Pux.display_name(),
+            file_name
+        ),
         file_name: file_name.to_string(),
         kind: SourceKind::OnePassword1Pux,
         is_primary,

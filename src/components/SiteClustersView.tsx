@@ -82,11 +82,8 @@ export function SiteClustersView({
   }, [clusters]);
 
   const activeSelectedItems = useMemo(
-    () =>
-      selectedIds
-        .map((id) => allItemsById.get(id))
-        .filter((it): it is MaskedItemDto => Boolean(it)),
-    [selectedIds, allItemsById]
+    () => selectedIds.map((id) => allItemsById.get(id)).filter((it): it is MaskedItemDto => Boolean(it)),
+    [selectedIds, allItemsById],
   );
 
   function resetList() {
@@ -98,9 +95,7 @@ export function SiteClustersView({
 
   function toggleSelect(id: string) {
     setConfirmBatchDelete(false);
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
   function handleStartManualMerge() {
@@ -110,13 +105,13 @@ export function SiteClustersView({
   }
 
   const eligible = useMemo(
-    () => onlyMultiAccount ? clusters.filter((c) => c.accountCount >= 2) : clusters,
-    [clusters, onlyMultiAccount]
+    () => (onlyMultiAccount ? clusters.filter((c) => c.accountCount >= 2) : clusters),
+    [clusters, onlyMultiAccount],
   );
 
   const recent = useMemo(
-    () => sortMode === "recent" ? recentItems(eligible, query) : null,
-    [eligible, query, sortMode]
+    () => (sortMode === "recent" ? recentItems(eligible, query) : null),
+    [eligible, query, sortMode],
   );
 
   const filtered = useMemo(() => {
@@ -129,13 +124,11 @@ export function SiteClustersView({
         (it) =>
           it.username.toLowerCase().includes(q) ||
           it.name.toLowerCase().includes(q) ||
-          (it.folderName && it.folderName.toLowerCase().includes(q))
+          (it.folderName && it.folderName.toLowerCase().includes(q)),
       );
     });
     if (sortMode === "alpha") {
-      return [...list].sort((a, b) =>
-        a.siteDisplay.localeCompare(b.siteDisplay)
-      );
+      return [...list].sort((a, b) => a.siteDisplay.localeCompare(b.siteDisplay));
     }
     return list;
   }, [eligible, query, sortMode]);
@@ -147,10 +140,7 @@ export function SiteClustersView({
   function renderItem(item: MaskedItemDto) {
     const isSelected = selectedIds.includes(item.id);
     return (
-      <div
-        key={item.id}
-        className={`cluster-row ${isSelected ? "selected" : ""}`}
-      >
+      <div key={item.id} className={`cluster-row ${isSelected ? "selected" : ""}`}>
         <input
           type="checkbox"
           checked={isSelected}
@@ -160,7 +150,10 @@ export function SiteClustersView({
         />
         <div style={{ minWidth: 0 }}>
           {recent && (
-            <div title={item.revisionDate ?? undefined} style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 3 }}>
+            <div
+              title={item.revisionDate ?? undefined}
+              style={{ fontSize: 12, color: "var(--text-secondary)", marginBottom: 3 }}
+            >
               {formatRevision(item.revisionDate)}
             </div>
           )}
@@ -168,9 +161,7 @@ export function SiteClustersView({
             <span className="truncate" title={item.name}>
               {item.name}
             </span>
-            {item.isFromPrimary && (
-              <span className="pill pill-primary">主库</span>
-            )}
+            {item.isFromPrimary && <span className="pill pill-primary">主库</span>}
           </div>
           <div
             className="mono truncate"
@@ -188,15 +179,12 @@ export function SiteClustersView({
             style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}
             title={item.sourceLabel}
           >
-            {recent && item.siteDisplay + " · "}{item.sourceLabel}
+            {recent && item.siteDisplay + " · "}
+            {item.sourceLabel}
           </div>
         </div>
 
-        <SecretCell
-          item={item}
-          onNotify={onNotify}
-          showNotesWhenRevealed={false}
-        />
+        <SecretCell item={item} onNotify={onNotify} showNotesWhenRevealed={false} />
 
         <div className="cluster-row-right">
           <div className="cluster-badges">
@@ -218,10 +206,8 @@ export function SiteClustersView({
                         .map(
                           (p, i) =>
                             `Passkey #${i + 1}: ${p.rpId || "未知域名"} · ${p.userName || "无账号"} · ID ${p.credentialIdShort}${
-                              p.creationDate
-                                ? ` · ${p.creationDate.slice(0, 16).replace("T", " ")}`
-                                : ""
-                            }`
+                              p.creationDate ? ` · ${p.creationDate.slice(0, 16).replace("T", " ")}` : ""
+                            }`,
                         )
                         .join("\n") + "\n（点击打开编辑弹窗管理或删除 Passkey）"
                     : "点击打开编辑弹窗管理或删除 Passkey"
@@ -236,12 +222,7 @@ export function SiteClustersView({
               </span>
             )}
           </div>
-          <ItemRowActions
-            item={item}
-            onEdit={onEditItem}
-            onDelete={onDeleteItem}
-            busy={busy}
-          />
+          <ItemRowActions item={item} onEdit={onEditItem} onDelete={onDeleteItem} busy={busy} />
         </div>
       </div>
     );
@@ -360,9 +341,7 @@ export function SiteClustersView({
           <div style={{ fontSize: 14.5, fontWeight: 600, color: "var(--text-primary)" }}>
             {recent ? "没有匹配的登录条目" : "没有匹配的站点聚合结果"}
           </div>
-          <div style={{ fontSize: 13 }}>
-            请先导入密码库文件，或调整搜索筛选条件。
-          </div>
+          <div style={{ fontSize: 13 }}>请先导入密码库文件，或调整搜索筛选条件。</div>
         </div>
       ) : recent ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -376,11 +355,8 @@ export function SiteClustersView({
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           {filtered.map((cluster) => {
-            const isExpanded =
-              expandedKeys[cluster.siteKey] ?? cluster.accountCount <= 3;
-            const clusterSelectedItems = cluster.items.filter((it) =>
-              selectedIds.includes(it.id)
-            );
+            const isExpanded = expandedKeys[cluster.siteKey] ?? cluster.accountCount <= 3;
+            const clusterSelectedItems = cluster.items.filter((it) => selectedIds.includes(it.id));
 
             return (
               <div key={cluster.siteKey} className="card" style={{ padding: 0, overflow: "hidden" }}>
@@ -415,18 +391,12 @@ export function SiteClustersView({
                         <ChevronRight size={16} color="var(--text-secondary)" style={{ flexShrink: 0 }} />
                       )}
                       <Globe size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
-                      <strong
-                        className="truncate"
-                        style={{ fontSize: 14.5 }}
-                        title={cluster.siteDisplay}
-                      >
+                      <strong className="truncate" style={{ fontSize: 14.5 }} title={cluster.siteDisplay}>
                         {cluster.siteDisplay}
                       </strong>
                       <span className="pill">{cluster.accountCount} 条目</span>
                       {cluster.uniqueUsernames > 1 && (
-                        <span className="pill pill-primary">
-                          {cluster.uniqueUsernames} 个不同账号
-                        </span>
+                        <span className="pill pill-primary">{cluster.uniqueUsernames} 个不同账号</span>
                       )}
                       {cluster.hasConflicts && (
                         <span className="pill pill-amber">
@@ -460,13 +430,8 @@ export function SiteClustersView({
                         }
                         setConfirmDeleteSiteKey(null);
                         const ids = cluster.items.map((it) => it.id);
-                        setSelectedIds((prev) =>
-                          prev.filter((id) => !ids.includes(id))
-                        );
-                        await onDeleteItemsBatch(
-                          ids,
-                          `站点「${cluster.siteDisplay}」`
-                        );
+                        setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
+                        await onDeleteItemsBatch(ids, `站点「${cluster.siteDisplay}」`);
                       }}
                       disabled={busy}
                       title="一次性删除该站点下的全部条目（支持撤销，云端同步移入回收站）"

@@ -87,16 +87,13 @@ function hydrateSnapshot(wire: VaultSnapshotWire): VaultSnapshotDto {
   };
 }
 
-async function invokeSnapshot(
-  cmd: string,
-  args?: Record<string, unknown>
-): Promise<VaultSnapshotDto> {
+async function invokeSnapshot(cmd: string, args?: Record<string, unknown>): Promise<VaultSnapshotDto> {
   return hydrateSnapshot(await invoke<VaultSnapshotWire>(cmd, args));
 }
 
 async function invokeWithSnapshot<T extends { snapshot: VaultSnapshotDto }>(
   cmd: string,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<T> {
   const res = await invoke<WithSnapshotWire<T>>(cmd, args);
   return { ...res, snapshot: hydrateSnapshot(res.snapshot) } as T;
@@ -140,7 +137,7 @@ export async function pickExportPath(): Promise<string | null> {
 export async function importVaultFiles(
   paths: string[],
   sourceKind: SourceKind | null,
-  isPrimary: boolean
+  isPrimary: boolean,
 ): Promise<VaultSnapshotDto> {
   return invokeSnapshot("import_vault_files", {
     paths,
@@ -165,15 +162,11 @@ export async function pickTotpFile(): Promise<string | null> {
   return Array.isArray(selected) ? (selected[0] ?? null) : selected;
 }
 
-export async function previewTotpFile(
-  path: string
-): Promise<TotpImportPreviewDto> {
+export async function previewTotpFile(path: string): Promise<TotpImportPreviewDto> {
   return invoke<TotpImportPreviewDto>("preview_totp_file", { path });
 }
 
-export async function previewTotpText(
-  content: string
-): Promise<TotpImportPreviewDto> {
+export async function previewTotpText(content: string): Promise<TotpImportPreviewDto> {
   return invoke<TotpImportPreviewDto>("preview_totp_text", { content });
 }
 
@@ -185,9 +178,7 @@ export async function clearTotpImportPreview(): Promise<void> {
   return invoke<void>("clear_totp_import_preview");
 }
 
-export async function applyTotpImports(
-  decisions: TotpImportDecisionDto[]
-): Promise<TotpImportApplyResponseDto> {
+export async function applyTotpImports(decisions: TotpImportDecisionDto[]): Promise<TotpImportApplyResponseDto> {
   return invokeWithSnapshot<TotpImportApplyResponseDto>("apply_totp_imports", {
     decisions,
   });
@@ -205,9 +196,7 @@ export async function autoMergeAllDuplicates(): Promise<MergeActionResultDto> {
   return invokeWithSnapshot<MergeActionResultDto>("auto_merge_all_duplicates");
 }
 
-export async function autoMergeDuplicateGroup(
-  groupId: string
-): Promise<MergeActionResultDto> {
+export async function autoMergeDuplicateGroup(groupId: string): Promise<MergeActionResultDto> {
   return invokeWithSnapshot<MergeActionResultDto>("auto_merge_duplicate_group", {
     groupId,
   });
@@ -215,7 +204,7 @@ export async function autoMergeDuplicateGroup(
 
 export async function resolveConflictWithSelection(
   groupId: string,
-  selection: ConflictMergeSelection
+  selection: ConflictMergeSelection,
 ): Promise<MergeActionResultDto> {
   return invokeWithSnapshot<MergeActionResultDto>("resolve_conflict_with_selection", {
     groupId,
@@ -223,9 +212,7 @@ export async function resolveConflictWithSelection(
   });
 }
 
-export async function resolveConflictKeepAll(
-  groupId: string
-): Promise<VaultSnapshotDto> {
+export async function resolveConflictKeepAll(groupId: string): Promise<VaultSnapshotDto> {
   return invokeSnapshot("resolve_conflict_keep_all", { groupId });
 }
 
@@ -233,10 +220,7 @@ export async function undoLastAction(): Promise<VaultSnapshotDto> {
   return invokeSnapshot("undo_last_action");
 }
 
-export async function updateItem(
-  itemId: string,
-  patch: UpdateItemPatch
-): Promise<VaultSnapshotDto> {
+export async function updateItem(itemId: string, patch: UpdateItemPatch): Promise<VaultSnapshotDto> {
   return invokeSnapshot("update_item", { itemId, patch });
 }
 
@@ -248,22 +232,15 @@ export async function deleteItems(itemIds: string[]): Promise<VaultSnapshotDto> 
   return invokeSnapshot("delete_items", { itemIds });
 }
 
-export async function revealItemSecret(
-  itemId: string, forEdit = false
-): Promise<RevealedSecretDto> {
+export async function revealItemSecret(itemId: string, forEdit = false): Promise<RevealedSecretDto> {
   return invoke<RevealedSecretDto>("reveal_item_secret", { itemId, forEdit });
 }
 
-export async function copyItemSecret(
-  itemId: string,
-  field: "username" | "password"
-): Promise<number> {
+export async function copyItemSecret(itemId: string, field: "username" | "password"): Promise<number> {
   return invoke<number>("copy_item_secret", { itemId, field });
 }
 
-export async function exportBitwardenJson(
-  outputPath: string
-): Promise<ExportSummaryDto> {
+export async function exportBitwardenJson(outputPath: string): Promise<ExportSummaryDto> {
   return invoke<ExportSummaryDto>("export_bitwarden_json", { outputPath });
 }
 
@@ -271,9 +248,7 @@ export async function scanPasswordBreaches(): Promise<VaultSnapshotDto> {
   return invokeSnapshot("scan_password_breaches");
 }
 
-export async function upgradeItemToHttps(
-  itemId: string
-): Promise<VaultSnapshotDto> {
+export async function upgradeItemToHttps(itemId: string): Promise<VaultSnapshotDto> {
   return invokeSnapshot("upgrade_item_to_https", { itemId });
 }
 
@@ -309,9 +284,7 @@ export async function syncLogin(params: {
  * The backend refuses to pull while local edits to pulled server items are not written back,
  * because the refresh would discard them. Pass `discardLocalChanges` only after the user agreed.
  */
-export async function syncPull(
-  discardLocalChanges = false
-): Promise<SyncPullResponseDto> {
+export async function syncPull(discardLocalChanges = false): Promise<SyncPullResponseDto> {
   return invokeWithSnapshot<SyncPullResponseDto>("sync_pull", {
     discardLocalChanges,
   });
@@ -322,25 +295,29 @@ export async function syncPreviewDiff(): Promise<SyncDiffPlanDto> {
 }
 
 export async function syncExecuteWriteback(
-  backupDir: string | null, backupPassword: string
+  backupDir: string | null,
+  backupPassword: string,
 ): Promise<SyncWritebackResponseDto> {
   return invokeWithSnapshot<SyncWritebackResponseDto>("sync_execute_writeback", {
-    backupDir, backupPassword,
+    backupDir,
+    backupPassword,
   });
 }
 
 export async function syncRepairUriChecksums(
-  backupDir: string | null, backupPassword: string
+  backupDir: string | null,
+  backupPassword: string,
 ): Promise<SyncWritebackResponseDto> {
   return invokeWithSnapshot<SyncWritebackResponseDto>("sync_repair_uri_checksums", {
-    backupDir, backupPassword,
+    backupDir,
+    backupPassword,
   });
 }
 
 /** Restoring re-pulls afterwards; same pending-changes rule as `syncPull`. */
 export async function syncRestoreTrash(
   serverIds: string[],
-  discardLocalChanges = false
+  discardLocalChanges = false,
 ): Promise<SyncRestoreTrashResponseDto> {
   return invokeWithSnapshot<SyncRestoreTrashResponseDto>("sync_restore_trash", {
     serverIds,
@@ -405,8 +382,7 @@ export async function pickLocalVault(write: boolean) {
   return typeof file === "string" ? file : null;
 }
 
-export const saveLocalVault = (path: string, password: string) =>
-  invoke<void>("save_local_vault", { path, password });
+export const saveLocalVault = (path: string, password: string) => invoke<void>("save_local_vault", { path, password });
 
 export const openLocalVault = (path: string, password: string) =>
   invokeSnapshot("open_local_vault", { path, password });
@@ -431,6 +407,13 @@ export interface Comparison {
 export const compareSnapshot = (path: string, password: string) =>
   invoke<Comparison>("compare_snapshot", { path, password });
 
-export const restoreSnapshotField = (path: string, password: string, request: {
-  digest: string; itemId: string; revision: string | null; field: VersionField;
-}) => invokeSnapshot("restore_snapshot_field", { path, password, request });
+export const restoreSnapshotField = (
+  path: string,
+  password: string,
+  request: {
+    digest: string;
+    itemId: string;
+    revision: string | null;
+    field: VersionField;
+  },
+) => invokeSnapshot("restore_snapshot_field", { path, password, request });

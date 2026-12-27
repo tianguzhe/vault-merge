@@ -13,12 +13,7 @@ import {
   Split,
   StickyNote,
 } from "lucide-react";
-import type {
-  ConflictGroupDto,
-  ConflictMergeSelection,
-  ExactDuplicateGroupDto,
-  MaskedItemDto,
-} from "../types";
+import type { ConflictGroupDto, ConflictMergeSelection, ExactDuplicateGroupDto, MaskedItemDto } from "../types";
 import { SecretCell, StrengthBadge } from "./SecretCell";
 import { ItemRowActions } from "./ItemEditModal";
 
@@ -30,10 +25,7 @@ interface ConflictsDiffViewProps {
   onCancelManualMerge: () => void;
   onAutoMergeAll: () => Promise<void>;
   onAutoMergeGroup: (groupId: string) => Promise<void>;
-  onResolveWithSelection: (
-    groupId: string,
-    selection: ConflictMergeSelection
-  ) => Promise<void>;
+  onResolveWithSelection: (groupId: string, selection: ConflictMergeSelection) => Promise<void>;
   onResolveKeepAll: (groupId: string) => Promise<void>;
   onEditItem: (item: MaskedItemDto) => void;
   onDeleteItem: (item: MaskedItemDto) => Promise<void>;
@@ -63,17 +55,13 @@ function pickSmartDefaults(items: MaskedItemDto[]): ConflictMergeSelection {
 
   // Username: ALWAYS prefer non-empty username (and prefer email if present)
   const usernameItem =
-    items.find((i) => i.username.includes("@")) ??
-    items.find((i) => i.username.trim().length > 0) ??
-    first;
+    items.find((i) => i.username.includes("@")) ?? items.find((i) => i.username.trim().length > 0) ?? first;
 
   // Password: prefer newest revisionDate among items that have a non-empty password
   const withPass = items.filter((i) => i.hasPassword);
   const passwordItem =
     withPass.length > 0
-      ? [...withPass].sort((a, b) =>
-          (b.revisionDate ?? "").localeCompare(a.revisionDate ?? "")
-        )[0]
+      ? [...withPass].sort((a, b) => (b.revisionDate ?? "").localeCompare(a.revisionDate ?? ""))[0]
       : first;
 
   // TOTP: first item that has TOTP
@@ -105,19 +93,13 @@ export function ConflictsDiffView({
   onNotify,
   busy,
 }: ConflictsDiffViewProps) {
-  const allConflictGroups = manualMergeGroup
-    ? [manualMergeGroup, ...conflictGroups]
-    : conflictGroups;
+  const allConflictGroups = manualMergeGroup ? [manualMergeGroup, ...conflictGroups] : conflictGroups;
 
   const [mode, setMode] = useState<"conflicts" | "duplicates">(
-    allConflictGroups.length > 0 ? "conflicts" : "duplicates"
+    allConflictGroups.length > 0 ? "conflicts" : "duplicates",
   );
-  const [selectedConflictId, setSelectedConflictId] = useState<string | null>(
-    allConflictGroups[0]?.groupId ?? null
-  );
-  const [selection, setSelection] = useState<ConflictMergeSelection | null>(
-    null
-  );
+  const [selectedConflictId, setSelectedConflictId] = useState<string | null>(allConflictGroups[0]?.groupId ?? null);
+  const [selection, setSelection] = useState<ConflictMergeSelection | null>(null);
 
   useEffect(() => {
     if (manualMergeGroup) {
@@ -127,10 +109,7 @@ export function ConflictsDiffView({
   }, [manualMergeGroup]);
 
   useEffect(() => {
-    if (
-      allConflictGroups.length > 0 &&
-      !allConflictGroups.some((g) => g.groupId === selectedConflictId)
-    ) {
+    if (allConflictGroups.length > 0 && !allConflictGroups.some((g) => g.groupId === selectedConflictId)) {
       setSelectedConflictId(allConflictGroups[0].groupId);
     } else if (allConflictGroups.length === 0) {
       setSelectedConflictId(null);
@@ -138,9 +117,7 @@ export function ConflictsDiffView({
   }, [allConflictGroups, selectedConflictId]);
 
   const activeConflict =
-    allConflictGroups.find((g) => g.groupId === selectedConflictId) ??
-    allConflictGroups[0] ??
-    null;
+    allConflictGroups.find((g) => g.groupId === selectedConflictId) ?? allConflictGroups[0] ?? null;
 
   // Initialize smart field-level defaults whenever the active conflict group changes
   useEffect(() => {
@@ -157,15 +134,11 @@ export function ConflictsDiffView({
     return idx >= 0 ? `版本 ${idx + 1}` : "自动";
   };
 
-  function computeFinalPreview(
-    allItems: MaskedItemDto[],
-    sel: ConflictMergeSelection | null
-  ) {
+  function computeFinalPreview(allItems: MaskedItemDto[], sel: ConflictMergeSelection | null) {
     if (!sel || allItems.length === 0) return null;
     const items = allItems.filter((i) => sel.includedItemIds.includes(i.id));
     if (items.length === 0) return null;
-    const byId = (id: string | null) =>
-      items.find((i) => i.id === id) ?? items[0];
+    const byId = (id: string | null) => items.find((i) => i.id === id) ?? items[0];
 
     const nameSrc = byId(sel.nameFromId);
     const userSrc = byId(sel.usernameFromId);
@@ -175,15 +148,12 @@ export function ConflictsDiffView({
     const finalName = nameSrc.name.trim() || "未命名条目";
     const rawUser = userSrc.username.trim();
     const finalUsername =
-      rawUser ||
-      (sel.mergeMetadata
-        ? items.find((i) => i.username.trim())?.username.trim() ?? ""
-        : "");
+      rawUser || (sel.mergeMetadata ? (items.find((i) => i.username.trim())?.username.trim() ?? "") : "");
     const finalPasswordItem = passSrc.hasPassword
       ? passSrc
       : sel.mergeMetadata
-      ? items.find((i) => i.hasPassword) ?? passSrc
-      : passSrc;
+        ? (items.find((i) => i.hasPassword) ?? passSrc)
+        : passSrc;
 
     const uniquePasskeyMap = new Map<string, MaskedItemDto["passkeys"][number]>();
     const passkeySourceItems = sel.mergeMetadata ? items : [byId(sel.baseItemId)];
@@ -198,53 +168,35 @@ export function ConflictsDiffView({
       uniquePasskeyMap.size > 0
         ? uniquePasskeyMap.size
         : sel.mergeMetadata
-        ? items.reduce((sum, i) => sum + i.passkeyCount, 0)
-        : byId(sel.baseItemId).passkeyCount;
+          ? items.reduce((sum, i) => sum + i.passkeyCount, 0)
+          : byId(sel.baseItemId).passkeyCount;
 
     const itemsWithPasskeys = items.filter((i) => i.passkeyCount > 0).length;
-    const allDistinctPasskeyFps = new Set(
-      items.flatMap((i) => i.passkeys.map((p) => p.credentialFingerprint))
-    );
+    const allDistinctPasskeyFps = new Set(items.flatMap((i) => i.passkeys.map((p) => p.credentialFingerprint)));
     const passkeyCompareState: "none" | "identical" | "different" =
-      itemsWithPasskeys < 2
-        ? "none"
-        : allDistinctPasskeyFps.size === 1
-        ? "identical"
-        : "different";
+      itemsWithPasskeys < 2 ? "none" : allDistinctPasskeyFps.size === 1 ? "identical" : "different";
 
-    const finalTotp = Boolean(
-      totpSrc?.hasTotp || (sel.mergeMetadata && items.some((i) => i.hasTotp))
-    );
+    const finalTotp = Boolean(totpSrc?.hasTotp || (sel.mergeMetadata && items.some((i) => i.hasTotp)));
 
-    const finalUris = sel.mergeMetadata
-      ? Array.from(new Set(items.flatMap((i) => i.uris)))
-      : byId(sel.baseItemId).uris;
+    const finalUris = sel.mergeMetadata ? Array.from(new Set(items.flatMap((i) => i.uris))) : byId(sel.baseItemId).uris;
 
     const finalNotesCount = sel.mergeMetadata
       ? items.filter((i) => i.hasNotes).length
       : byId(sel.baseItemId).hasNotes
-      ? 1
-      : 0;
+        ? 1
+        : 0;
 
     const altUsernames = sel.mergeMetadata
       ? Array.from(
           new Set(
             items
               .map((i) => i.username.trim())
-              .filter(
-                (u) =>
-                  u.length > 0 &&
-                  u.toLowerCase() !== finalUsername.toLowerCase()
-              )
-          )
+              .filter((u) => u.length > 0 && u.toLowerCase() !== finalUsername.toLowerCase()),
+          ),
         )
       : [];
 
-    const nonEmptyPwdFps = new Set(
-      items
-        .map((i) => i.passwordFingerprint)
-        .filter((fp): fp is string => Boolean(fp))
-    );
+    const nonEmptyPwdFps = new Set(items.map((i) => i.passwordFingerprint).filter((fp): fp is string => Boolean(fp)));
     const distinctPasswordCount = nonEmptyPwdFps.size;
     const hasEmptyPasswordItem = items.some((i) => !i.hasPassword);
     const passwordsDiffer = distinctPasswordCount >= 2;
@@ -254,20 +206,16 @@ export function ConflictsDiffView({
           (i) =>
             i.id !== finalPasswordItem.id &&
             i.hasPassword &&
-            i.passwordFingerprint !== finalPasswordItem.passwordFingerprint
+            i.passwordFingerprint !== finalPasswordItem.passwordFingerprint,
         ).length
       : 0;
 
     const lostPasskeyCount = sel.mergeMetadata
       ? 0
-      : items
-          .filter((i) => i.id !== sel.baseItemId)
-          .reduce((sum, i) => sum + i.passkeyCount, 0);
+      : items.filter((i) => i.id !== sel.baseItemId).reduce((sum, i) => sum + i.passkeyCount, 0);
 
-    const missingUserWarning =
-      !finalUsername && items.some((i) => i.username.trim().length > 0);
-    const missingPassWarning =
-      !finalPasswordItem.hasPassword && items.some((i) => i.hasPassword);
+    const missingUserWarning = !finalUsername && items.some((i) => i.username.trim().length > 0);
+    const missingPassWarning = !finalPasswordItem.hasPassword && items.some((i) => i.hasPassword);
 
     return {
       finalName,
@@ -291,9 +239,7 @@ export function ConflictsDiffView({
     };
   }
 
-  const finalPreview = activeConflict
-    ? computeFinalPreview(activeConflict.items, selection)
-    : null;
+  const finalPreview = activeConflict ? computeFinalPreview(activeConflict.items, selection) : null;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -307,26 +253,16 @@ export function ConflictsDiffView({
         }}
       >
         <div className="subtabs">
-          <button
-            className={`subtab ${mode === "conflicts" ? "active" : ""}`}
-            onClick={() => setMode("conflicts")}
-          >
+          <button className={`subtab ${mode === "conflicts" ? "active" : ""}`} onClick={() => setMode("conflicts")}>
             待裁决冲突 / 双登录名 ({allConflictGroups.length})
           </button>
-          <button
-            className={`subtab ${mode === "duplicates" ? "active" : ""}`}
-            onClick={() => setMode("duplicates")}
-          >
+          <button className={`subtab ${mode === "duplicates" ? "active" : ""}`} onClick={() => setMode("duplicates")}>
             完全重复项 ({exactDuplicateGroups.length})
           </button>
         </div>
 
         {mode === "duplicates" && autoMergeableRedundantCount > 0 && (
-          <button
-            className="btn btn-emerald"
-            onClick={onAutoMergeAll}
-            disabled={busy}
-          >
+          <button className="btn btn-emerald" onClick={onAutoMergeAll} disabled={busy}>
             <CopyCheck size={15} />
             一键无损合并全部（清理 {autoMergeableRedundantCount} 条冗余）
           </button>
@@ -346,11 +282,7 @@ export function ConflictsDiffView({
             <input
               type="checkbox"
               checked={selection.mergeMetadata}
-              onChange={(e) =>
-                setSelection((prev) =>
-                  prev ? { ...prev, mergeMetadata: e.target.checked } : prev
-                )
-              }
+              onChange={(e) => setSelection((prev) => (prev ? { ...prev, mergeMetadata: e.target.checked } : prev))}
             />
             无损保留全部 Passkey、URL、备注、自定义字段，并将未选中的旧密码归档进历史记录
           </label>
@@ -370,18 +302,12 @@ export function ConflictsDiffView({
             >
               没有发现完全重复的条目
             </div>
-            <div style={{ fontSize: 13 }}>
-              「同站 + 同号 + 同密码」且 2FA 无冲突的重复条目已全部清理完毕。
-            </div>
+            <div style={{ fontSize: 13 }}>「同站 + 同号 + 同密码」且 2FA 无冲突的重复条目已全部清理完毕。</div>
           </div>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {exactDuplicateGroups.map((group) => (
-              <div
-                key={group.groupId}
-                className="card"
-                style={{ display: "flex", flexDirection: "column", gap: 12 }}
-              >
+              <div key={group.groupId} className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <div
                   style={{
                     display: "flex",
@@ -398,16 +324,9 @@ export function ConflictsDiffView({
                       flexWrap: "wrap",
                     }}
                   >
-                    <span className="pill pill-emerald">
-                      {group.items.length} 条完全重复
-                    </span>
-                    <strong style={{ fontSize: 14.5 }}>
-                      {group.siteDisplay}
-                    </strong>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 13, color: "var(--text-secondary)" }}
-                    >
+                    <span className="pill pill-emerald">{group.items.length} 条完全重复</span>
+                    <strong style={{ fontSize: 14.5 }}>{group.siteDisplay}</strong>
+                    <span className="mono" style={{ fontSize: 13, color: "var(--text-secondary)" }}>
                       {group.username}
                     </span>
                   </div>
@@ -461,9 +380,7 @@ export function ConflictsDiffView({
             {allConflictGroups.map((group) => (
               <button
                 key={group.groupId}
-                className={`diff-list-item ${
-                  activeConflict?.groupId === group.groupId ? "active" : ""
-                }`}
+                className={`diff-list-item ${activeConflict?.groupId === group.groupId ? "active" : ""}`}
                 onClick={() => setSelectedConflictId(group.groupId)}
               >
                 <div
@@ -485,16 +402,8 @@ export function ConflictsDiffView({
                   >
                     {group.siteDisplay}
                   </strong>
-                  <span
-                    className={`pill ${
-                      group.conflictKind === "username_alias"
-                        ? "pill-primary"
-                        : "pill-amber"
-                    }`}
-                  >
-                    {group.conflictKind === "username_alias"
-                      ? "双登录名/缺账号"
-                      : `${group.items.length} 版本`}
+                  <span className={`pill ${group.conflictKind === "username_alias" ? "pill-primary" : "pill-amber"}`}>
+                    {group.conflictKind === "username_alias" ? "双登录名/缺账号" : `${group.items.length} 版本`}
                   </span>
                 </div>
                 <div
@@ -537,20 +446,12 @@ export function ConflictsDiffView({
                   >
                     <AlertTriangle
                       size={16}
-                      color={
-                        activeConflict.conflictKind === "username_alias"
-                          ? "var(--accent)"
-                          : "var(--warning)"
-                      }
+                      color={activeConflict.conflictKind === "username_alias" ? "var(--accent)" : "var(--warning)"}
                     />
-                    <strong style={{ fontSize: 15 }}>
-                      {activeConflict.siteDisplay}
-                    </strong>
+                    <strong style={{ fontSize: 15 }}>{activeConflict.siteDisplay}</strong>
                     <span
                       className={`pill ${
-                        activeConflict.conflictKind === "username_alias"
-                          ? "pill-primary"
-                          : "pill-amber"
+                        activeConflict.conflictKind === "username_alias" ? "pill-primary" : "pill-amber"
                       }`}
                     >
                       {activeConflict.conflictKind === "username_alias"
@@ -572,9 +473,7 @@ export function ConflictsDiffView({
                 <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
                   <button
                     className="btn btn-sm"
-                    onClick={() =>
-                      setSelection(pickSmartDefaults(activeConflict.items))
-                    }
+                    onClick={() => setSelection(pickSmartDefaults(activeConflict.items))}
                     disabled={busy}
                     title="按「非空用户名 + 最新密码」自动预选"
                   >
@@ -591,9 +490,7 @@ export function ConflictsDiffView({
                     disabled={busy}
                   >
                     <Split size={13} />
-                    {activeConflict.groupId === "manual"
-                      ? "取消本次手动合并"
-                      : "全部保留（不同账号）"}
+                    {activeConflict.groupId === "manual" ? "取消本次手动合并" : "全部保留（不同账号）"}
                   </button>
                 </div>
               </div>
@@ -614,9 +511,7 @@ export function ConflictsDiffView({
                           const nextIncluded = prev.includedItemIds.includes(item.id)
                             ? prev.includedItemIds.filter((id) => id !== item.id)
                             : [...prev.includedItemIds, item.id];
-                          const remaining = activeConflict.items.filter((it) =>
-                            nextIncluded.includes(it.id)
-                          );
+                          const remaining = activeConflict.items.filter((it) => nextIncluded.includes(it.id));
                           if (remaining.length === 0) {
                             return { ...prev, includedItemIds: nextIncluded };
                           }
@@ -624,22 +519,18 @@ export function ConflictsDiffView({
                           return {
                             ...prev,
                             includedItemIds: nextIncluded,
-                            baseItemId: nextIncluded.includes(prev.baseItemId)
-                              ? prev.baseItemId
-                              : fallback,
-                            nameFromId: nextIncluded.includes(prev.nameFromId)
-                              ? prev.nameFromId
-                              : fallback,
+                            baseItemId: nextIncluded.includes(prev.baseItemId) ? prev.baseItemId : fallback,
+                            nameFromId: nextIncluded.includes(prev.nameFromId) ? prev.nameFromId : fallback,
                             usernameFromId: nextIncluded.includes(prev.usernameFromId)
                               ? prev.usernameFromId
-                              : remaining.find((r) => r.username.trim())?.id ?? fallback,
+                              : (remaining.find((r) => r.username.trim())?.id ?? fallback),
                             passwordFromId: nextIncluded.includes(prev.passwordFromId)
                               ? prev.passwordFromId
-                              : remaining.find((r) => r.hasPassword)?.id ?? fallback,
+                              : (remaining.find((r) => r.hasPassword)?.id ?? fallback),
                             totpFromId:
                               prev.totpFromId && nextIncluded.includes(prev.totpFromId)
                                 ? prev.totpFromId
-                                : remaining.find((r) => r.hasTotp)?.id ?? null,
+                                : (remaining.find((r) => r.hasTotp)?.id ?? null),
                           };
                         })
                       }
@@ -649,14 +540,12 @@ export function ConflictsDiffView({
                           const nextInc = prev.includedItemIds.includes(item.id)
                             ? prev.includedItemIds
                             : [...prev.includedItemIds, item.id];
-                          if (field === "name")
-                            return { ...prev, includedItemIds: nextInc, nameFromId: item.id };
+                          if (field === "name") return { ...prev, includedItemIds: nextInc, nameFromId: item.id };
                           if (field === "username")
                             return { ...prev, includedItemIds: nextInc, usernameFromId: item.id };
                           if (field === "password")
                             return { ...prev, includedItemIds: nextInc, passwordFromId: item.id };
-                          if (field === "totp")
-                            return { ...prev, includedItemIds: nextInc, totpFromId: item.id };
+                          if (field === "totp") return { ...prev, includedItemIds: nextInc, totpFromId: item.id };
                           return prev;
                         })
                       }
@@ -679,9 +568,7 @@ export function ConflictsDiffView({
                                 nameFromId: item.id,
                                 usernameFromId: item.id,
                                 passwordFromId: item.id,
-                                totpFromId: item.hasTotp
-                                  ? item.id
-                                  : prev?.totpFromId ?? null,
+                                totpFromId: item.hasTotp ? item.id : (prev?.totpFromId ?? null),
                                 mergeMetadata: prev?.mergeMetadata ?? true,
                               };
                             })
@@ -744,8 +631,7 @@ export function ConflictsDiffView({
                         <span className="pill pill-amber">
                           密码不一致（共 {finalPreview.distinctPasswordCount} 个不同密码）
                         </span>
-                      ) : finalPreview.distinctPasswordCount === 1 &&
-                        !finalPreview.hasEmptyPasswordItem ? (
+                      ) : finalPreview.distinctPasswordCount === 1 && !finalPreview.hasEmptyPasswordItem ? (
                         <span className="pill pill-emerald">密码完全一致</span>
                       ) : null}
                       <StrengthBadge score={finalPreview.finalPasswordScore} />
@@ -767,20 +653,13 @@ export function ConflictsDiffView({
                         gap: 8,
                       }}
                     >
-                      <AlertTriangle
-                        size={16}
-                        color="var(--warning)"
-                        style={{ flexShrink: 0, marginTop: 2 }}
-                      />
+                      <AlertTriangle size={16} color="var(--warning)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
                         <strong>密码不一致提醒：</strong>
-                        本次勾选参与合并的条目包含{" "}
-                        <strong>{finalPreview.distinctPasswordCount} 个不同的密码</strong>
-                        （当前已选{" "}
-                        <span className="mono">
-                          {versionIndexLabel(selection.passwordFromId)}
-                        </span>{" "}
-                        作为最终密码）。请先点击卡片上的 👁 核对确认哪一个是最新的密码；未选中的旧密码会自动归档至历史记录。
+                        本次勾选参与合并的条目包含 <strong>{finalPreview.distinctPasswordCount} 个不同的密码</strong>
+                        （当前已选 <span className="mono">{versionIndexLabel(selection.passwordFromId)}</span>{" "}
+                        作为最终密码）。请先点击卡片上的 👁
+                        核对确认哪一个是最新的密码；未选中的旧密码会自动归档至历史记录。
                       </div>
                     </div>
                   )}
@@ -803,7 +682,8 @@ export function ConflictsDiffView({
                       <KeyRound size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
                       <div>
                         <strong>Passkey 完全相同：</strong>
-                        多条记录保存的是同一把通行密钥（同一凭证 ID），合并后将自动去重为 <strong>1 个 Passkey</strong>。
+                        多条记录保存的是同一把通行密钥（同一凭证 ID），合并后将自动去重为 <strong>1 个 Passkey</strong>
+                        。
                       </div>
                     </div>
                   )}
@@ -826,7 +706,9 @@ export function ConflictsDiffView({
                       <KeyRound size={15} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} />
                       <div>
                         <strong>检测到 {finalPreview.distinctPasskeyCount} 把不同的 Passkey：</strong>
-                        各条目的 Passkey 凭证 ID 不同（请核对上方卡片的 <span className="mono">rpId</span> 与创建时间）。合并默认全部保留；如果其中一把已过时，可在合并后点击条目编辑按钮单独删除旧 Passkey。
+                        各条目的 Passkey 凭证 ID 不同（请核对上方卡片的 <span className="mono">rpId</span>{" "}
+                        与创建时间）。合并默认全部保留；如果其中一把已过时，可在合并后点击条目编辑按钮单独删除旧
+                        Passkey。
                       </div>
                     </div>
                   )}
@@ -839,26 +721,26 @@ export function ConflictsDiffView({
                       fontSize: 12.5,
                     }}
                   >
-                    <div className="secret-box" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
-                      <div className="field-label">
-                        最终名称 · {versionIndexLabel(selection.nameFromId)}
-                      </div>
+                    <div
+                      className="secret-box"
+                      style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}
+                    >
+                      <div className="field-label">最终名称 · {versionIndexLabel(selection.nameFromId)}</div>
                       <strong className="truncate" style={{ fontSize: 13.5 }} title={finalPreview.finalName}>
                         {finalPreview.finalName}
                       </strong>
                     </div>
 
-                    <div className="secret-box" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
-                      <div className="field-label">
-                        最终登录名 · {versionIndexLabel(selection.usernameFromId)}
-                      </div>
+                    <div
+                      className="secret-box"
+                      style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}
+                    >
+                      <div className="field-label">最终登录名 · {versionIndexLabel(selection.usernameFromId)}</div>
                       <span
                         className="mono truncate"
                         style={{
                           fontSize: 13,
-                          color: finalPreview.finalUsername
-                            ? "var(--accent)"
-                            : "var(--warning)",
+                          color: finalPreview.finalUsername ? "var(--accent)" : "var(--warning)",
                         }}
                         title={finalPreview.finalUsername || "（无用户名）"}
                       >
@@ -866,38 +748,33 @@ export function ConflictsDiffView({
                       </span>
                     </div>
 
-                    <div className="secret-box" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}>
-                      <div className="field-label">
-                        最终密码 · {versionIndexLabel(selection.passwordFromId)}
-                      </div>
+                    <div
+                      className="secret-box"
+                      style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3 }}
+                    >
+                      <div className="field-label">最终密码 · {versionIndexLabel(selection.passwordFromId)}</div>
                       <span className="mono truncate" style={{ fontSize: 13 }} title={finalPreview.finalPasswordMasked}>
                         {finalPreview.finalPasswordMasked}
                       </span>
                     </div>
 
-                    <div className="secret-box" style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
+                    <div
+                      className="secret-box"
+                      style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}
+                    >
                       <div className="field-label">无损附加资产</div>
                       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                        <span className="pill pill-emerald">
-                          Passkey ×{finalPreview.finalPasskeys}
-                        </span>
-                        <span className="pill">
-                          TOTP: {finalPreview.finalTotp ? "保留" : "无"}
-                        </span>
-                        <span className="pill">
-                          网址 ×{finalPreview.finalUris.length}
-                        </span>
+                        <span className="pill pill-emerald">Passkey ×{finalPreview.finalPasskeys}</span>
+                        <span className="pill">TOTP: {finalPreview.finalTotp ? "保留" : "无"}</span>
+                        <span className="pill">网址 ×{finalPreview.finalUris.length}</span>
                         {finalPreview.finalNotesCount > 0 && (
-                          <span className="pill">
-                            合并 {finalPreview.finalNotesCount} 份备注
-                          </span>
+                          <span className="pill">合并 {finalPreview.finalNotesCount} 份备注</span>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  {(finalPreview.altUsernames.length > 0 ||
-                    finalPreview.otherPasswordsCount > 0) && (
+                  {(finalPreview.altUsernames.length > 0 || finalPreview.otherPasswordsCount > 0) && (
                     <div
                       style={{
                         fontSize: 12,
@@ -918,8 +795,7 @@ export function ConflictsDiffView({
                       )}
                       {finalPreview.otherPasswordsCount > 0 && (
                         <span>
-                          • 其余{" "}
-                          <strong>{finalPreview.otherPasswordsCount}</strong>{" "}
+                          • 其余 <strong>{finalPreview.otherPasswordsCount}</strong>{" "}
                           条旧密码将自动归档至历史记录（可找回）
                         </span>
                       )}
@@ -937,12 +813,9 @@ export function ConflictsDiffView({
                       }}
                     >
                       ⚠️ 警示：
-                      {finalPreview.lostPasskeyCount > 0 &&
-                        ` 将丢弃 ${finalPreview.lostPasskeyCount} 个 Passkey；`}
-                      {finalPreview.missingUserWarning &&
-                        " 最终登录名为空，但其它版本包含登录名；"}
-                      {finalPreview.missingPassWarning &&
-                        " 最终密码为空，但其它版本包含密码；"}
+                      {finalPreview.lostPasskeyCount > 0 && ` 将丢弃 ${finalPreview.lostPasskeyCount} 个 Passkey；`}
+                      {finalPreview.missingUserWarning && " 最终登录名为空，但其它版本包含登录名；"}
+                      {finalPreview.missingPassWarning && " 最终密码为空，但其它版本包含密码；"}
                     </div>
                   )}
 
@@ -960,19 +833,13 @@ export function ConflictsDiffView({
                       本次将合并已勾选的 <strong>{selection.includedItemIds.length}</strong> 条
                       {activeConflict.items.length > selection.includedItemIds.length
                         ? `（其余 ${
-                            activeConflict.items.length -
-                            selection.includedItemIds.length
+                            activeConflict.items.length - selection.includedItemIds.length
                           } 条未勾选，保持独立不动）`
                         : ""}
                     </span>
                     <button
                       className="btn btn-primary"
-                      onClick={() =>
-                        onResolveWithSelection(
-                          activeConflict.groupId,
-                          selection
-                        )
-                      }
+                      onClick={() => onResolveWithSelection(activeConflict.groupId, selection)}
                       disabled={busy || selection.includedItemIds.length < 2}
                     >
                       <Check size={15} />
@@ -1022,10 +889,7 @@ function ItemCompareCard({
   const isTotpPicked = included && selection?.totpFromId === item.id;
 
   return (
-    <div
-      className={`diff-card ${isRecommended ? "recommended" : ""}`}
-      style={included ? undefined : { opacity: 0.48 }}
-    >
+    <div className={`diff-card ${isRecommended ? "recommended" : ""}`} style={included ? undefined : { opacity: 0.48 }}>
       <div
         style={{
           display: "flex",
@@ -1055,28 +919,17 @@ function ItemCompareCard({
                 marginRight: 2,
               }}
             >
-              <input
-                type="checkbox"
-                checked={included}
-                onChange={onToggleIncluded}
-              />
+              <input type="checkbox" checked={included} onChange={onToggleIncluded} />
               {included ? "参与合并" : "保持独立"}
             </label>
           )}
           {versionLabel && <span className="pill">{versionLabel}</span>}
-          {item.isFromPrimary && (
-            <span className="pill pill-primary">主库</span>
-          )}
+          {item.isFromPrimary && <span className="pill pill-primary">主库</span>}
           {isRecommended && <span className="pill pill-emerald">推荐保留</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <StrengthBadge score={item.strengthScore} />
-          <ItemRowActions
-            item={item}
-            onEdit={onEditItem}
-            onDelete={onDeleteItem}
-            busy={busy}
-          />
+          <ItemRowActions item={item} onEdit={onEditItem} onDelete={onDeleteItem} busy={busy} />
         </div>
       </div>
 
@@ -1224,7 +1077,11 @@ function ItemCompareCard({
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                  <span className="mono truncate" style={{ color: "var(--accent)", fontWeight: 600 }} title={pk.rpId ?? ""}>
+                  <span
+                    className="mono truncate"
+                    style={{ color: "var(--accent)", fontWeight: 600 }}
+                    title={pk.rpId ?? ""}
+                  >
                     {pk.rpId || pk.rpName || "未知 rpId"}
                   </span>
                   <span className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)", flexShrink: 0 }}>
@@ -1233,9 +1090,7 @@ function ItemCompareCard({
                 </div>
                 <div className="mono truncate" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                   {pk.userName || "（无 Passkey 用户名）"}
-                  {pk.creationDate
-                    ? ` · ${pk.creationDate.slice(0, 16).replace("T", " ")}`
-                    : ""}
+                  {pk.creationDate ? ` · ${pk.creationDate.slice(0, 16).replace("T", " ")}` : ""}
                 </div>
               </div>
             ))}
@@ -1264,9 +1119,7 @@ function ItemCompareCard({
               </span>
             ))}
             {item.uris.length > 3 && (
-              <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                +{item.uris.length - 3} 个更多 URI
-              </span>
+              <span style={{ fontSize: 11, color: "var(--text-muted)" }}>+{item.uris.length - 3} 个更多 URI</span>
             )}
           </div>
         </div>
@@ -1275,15 +1128,11 @@ function ItemCompareCard({
       {item.revisionDate && (
         <div style={{ fontSize: 11.5, color: "var(--text-muted)" }}>
           修改时间：
-          <span className="mono">
-            {formatRevision(item.revisionDate)}
-          </span>
+          <span className="mono">{formatRevision(item.revisionDate)}</span>
         </div>
       )}
 
-      {footer && (
-        <div style={{ marginTop: "auto", paddingTop: 6 }}>{footer}</div>
-      )}
+      {footer && <div style={{ marginTop: "auto", paddingTop: 6 }}>{footer}</div>}
     </div>
   );
 }

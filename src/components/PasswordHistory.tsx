@@ -30,14 +30,19 @@ export function PasswordHistory({ itemId, onUse, busy }: Props) {
     if (!open) return;
     const request = ++generation.current;
     setPending(true);
-    passwordHistory(itemId).then(rows => {
-      if (generation.current === request) setEntries(rows);
-    }).catch(() => {
-      if (generation.current === request) setMessage("无法读取历史记录，请收起后重试");
-    }).finally(() => {
-      if (generation.current === request) setPending(false);
-    });
-    return () => { generation.current++; };
+    passwordHistory(itemId)
+      .then((rows) => {
+        if (generation.current === request) setEntries(rows);
+      })
+      .catch(() => {
+        if (generation.current === request) setMessage("无法读取历史记录，请收起后重试");
+      })
+      .finally(() => {
+        if (generation.current === request) setPending(false);
+      });
+    return () => {
+      generation.current++;
+    };
   }, [itemId, open]);
 
   useEffect(() => {
@@ -63,8 +68,7 @@ export function PasswordHistory({ itemId, onUse, busy }: Props) {
         if (request !== generation.current) return;
         if (action === "view") {
           if (!blurred.current) setVisible({ token, password });
-        }
-        else {
+        } else {
           onUse(password);
           setMessage("已填入密码框，保存后生效。此操作不会修改网站上的密码。");
         }
@@ -76,35 +80,66 @@ export function PasswordHistory({ itemId, onUse, busy }: Props) {
     }
   }
 
-  return <div className="password-history">
-    <button type="button" className="btn btn-xs" aria-expanded={open} onClick={() => {
-      generation.current++;
-      setVisible(undefined);
-      setEntries(undefined);
-      setMessage("");
-      setOpen(!open);
-    }}>
-      <History size={13} />{open ? "收起密码历史" : "查看密码历史"}
-    </button>
-    {open && <div className="history-body">
-      {entries?.length === 0 && <span>没有历史密码记录</span>}
-      {!!entries?.length && <span>历史密码 · {entries.length} 条 · 单条显示 20 秒，切换窗口自动隐藏</span>}
-      {entries?.map(({ token, lastUsedDate }) => {
-        const shown = visible?.token === token;
-        return <div className="history-row" key={token}>
-          <span className="mono">{lastUsedDate ? formatRevision(lastUsedDate) : "时间未知"}</span>
-          <code>{shown ? visible.password : "••••••••"}</code>
-          <button type="button" className="btn btn-icon" title={shown ? "隐藏历史密码" : "显示历史密码"}
-            disabled={pending || busy} onClick={() => act(token, "view")}>
-            {shown ? <EyeOff size={14} /> : <Eye size={14} />}
-          </button>
-          <button type="button" className="btn btn-icon" title="复制历史密码"
-            disabled={pending || busy} onClick={() => act(token, "copy")}><Copy size={14} /></button>
-          <button type="button" className="btn btn-xs" disabled={pending || busy}
-            onClick={() => act(token, "use")}><RotateCcw size={12} />填入</button>
-        </div>;
-      })}
-      <span role="status">{pending ? "读取中…" : message}</span>
-    </div>}
-  </div>;
+  return (
+    <div className="password-history">
+      <button
+        type="button"
+        className="btn btn-xs"
+        aria-expanded={open}
+        onClick={() => {
+          generation.current++;
+          setVisible(undefined);
+          setEntries(undefined);
+          setMessage("");
+          setOpen(!open);
+        }}
+      >
+        <History size={13} />
+        {open ? "收起密码历史" : "查看密码历史"}
+      </button>
+      {open && (
+        <div className="history-body">
+          {entries?.length === 0 && <span>没有历史密码记录</span>}
+          {!!entries?.length && <span>历史密码 · {entries.length} 条 · 单条显示 20 秒，切换窗口自动隐藏</span>}
+          {entries?.map(({ token, lastUsedDate }) => {
+            const shown = visible?.token === token;
+            return (
+              <div className="history-row" key={token}>
+                <span className="mono">{lastUsedDate ? formatRevision(lastUsedDate) : "时间未知"}</span>
+                <code>{shown ? visible.password : "••••••••"}</code>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  title={shown ? "隐藏历史密码" : "显示历史密码"}
+                  disabled={pending || busy}
+                  onClick={() => act(token, "view")}
+                >
+                  {shown ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-icon"
+                  title="复制历史密码"
+                  disabled={pending || busy}
+                  onClick={() => act(token, "copy")}
+                >
+                  <Copy size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-xs"
+                  disabled={pending || busy}
+                  onClick={() => act(token, "use")}
+                >
+                  <RotateCcw size={12} />
+                  填入
+                </button>
+              </div>
+            );
+          })}
+          <span role="status">{pending ? "读取中…" : message}</span>
+        </div>
+      )}
+    </div>
+  );
 }

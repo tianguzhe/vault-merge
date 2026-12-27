@@ -18,8 +18,11 @@ export function SessionGate({ children }: { children: (controls: SessionControls
     try {
       const next = await lockStatus();
       if (request === version.current) {
-        setStatus(old => old && old.locked === next.locked && old.available === next.available &&
-          old.minutes === next.minutes ? old : next);
+        setStatus((old) =>
+          old && old.locked === next.locked && old.available === next.available && old.minutes === next.minutes
+            ? old
+            : next,
+        );
         setError("");
       }
     } catch {
@@ -40,12 +43,12 @@ export function SessionGate({ children }: { children: (controls: SessionControls
       void sessionActivity().catch(refresh);
     };
     const events = ["pointerdown", "pointermove", "keydown", "wheel"];
-    events.forEach(name => window.addEventListener(name, activity, true));
+    events.forEach((name) => window.addEventListener(name, activity, true));
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     const timer = window.setInterval(refresh, 1000);
     return () => {
-      events.forEach(name => window.removeEventListener(name, activity, true));
+      events.forEach((name) => window.removeEventListener(name, activity, true));
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
       window.clearInterval(timer);
@@ -65,18 +68,35 @@ export function SessionGate({ children }: { children: (controls: SessionControls
     }
   }
 
-  if (!status || status.locked) return <main className="session-gate">
-    <LockKeyhole size={34} />
-    <h1>{status ? "密码库已锁定" : "VaultMerge"}</h1>
-    {status && <p>请使用 Touch ID 或 Mac 登录密码继续</p>}
-    {error && <span role="alert">{error}</span>}
-    {status ? <button className="btn btn-primary" disabled={pending} onClick={unlock}>
-      {pending ? "等待系统认证…" : "解锁密码库"}
-    </button> : error && <button className="btn" onClick={refresh}>重试</button>}
-  </main>;
+  if (!status || status.locked)
+    return (
+      <main className="session-gate">
+        <LockKeyhole size={34} />
+        <h1>{status ? "密码库已锁定" : "VaultMerge"}</h1>
+        {status && <p>请使用 Touch ID 或 Mac 登录密码继续</p>}
+        {error && <span role="alert">{error}</span>}
+        {status ? (
+          <button className="btn btn-primary" disabled={pending} onClick={unlock}>
+            {pending ? "等待系统认证…" : "解锁密码库"}
+          </button>
+        ) : (
+          error && (
+            <button className="btn" onClick={refresh}>
+              重试
+            </button>
+          )
+        )}
+      </main>
+    );
   return children({
     status,
-    onLocked: () => { version.current++; setStatus({ ...status, locked: true }); },
-    onMinutes: minutes => { version.current++; setStatus({ ...status, minutes }); },
+    onLocked: () => {
+      version.current++;
+      setStatus({ ...status, locked: true });
+    },
+    onMinutes: (minutes) => {
+      version.current++;
+      setStatus({ ...status, minutes });
+    },
   });
 }

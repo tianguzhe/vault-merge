@@ -3,14 +3,14 @@ pub mod breach;
 pub mod crypto;
 pub mod dedup;
 pub mod export;
+mod local_vault;
 pub mod models;
 pub mod normalize;
 pub mod parsers;
-mod totp;
-mod local_vault;
-mod versions;
 mod session_lock;
+mod totp;
 pub mod totp_import;
+mod versions;
 
 use bitwarden::{
     BitwardenConnection, LoginAttemptOutcome, LoginResponseDto, RestoreTrashResultDto,
@@ -21,13 +21,13 @@ use models::{
     ConflictMergeSelectionDto, ExportSummaryDto, RevealedSecretDto, SecretString, SourceKind,
     UpdateItemPatchDto, VaultSnapshotDto,
 };
-use totp_import::{TotpImportApplySummaryDto, TotpImportDecisionDto, TotpImportPreviewDto};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 use tauri::{AppHandle, Manager, State};
+use totp_import::{TotpImportApplySummaryDto, TotpImportDecisionDto, TotpImportPreviewDto};
 
 const CLIPBOARD_CLEAR_SECS: u64 = 30;
 
@@ -75,7 +75,11 @@ impl AppState {
             .lock()
             .map_err(|_| "会话状态锁异常".to_string())
             .and_then(|guard| {
-                if self.gate.status().locked { Err("密码库已锁定".into()) } else { Ok(guard) }
+                if self.gate.status().locked {
+                    Err("密码库已锁定".into())
+                } else {
+                    Ok(guard)
+                }
             })
     }
 
@@ -371,16 +375,24 @@ fn reveal_item_secret(
     for_edit: Option<bool>,
     state: State<'_, AppState>,
 ) -> Result<RevealedSecretDto, String> {
-    state.lock_session()?
+    state
+        .lock_session()?
         .reveal_item_secret(&item_id, for_edit.unwrap_or(false))
         .ok_or_else(|| "未找到该条目".to_string())
 }
 
 fn current_code(item_id: &str, state: &AppState) -> Result<totp::Code, String> {
     let guard = state.lock_session()?;
-    let config = guard.logins.iter().find(|item| item.id == item_id)
-        .and_then(|item| item.totp.as_ref()).ok_or("该条目没有 TOTP 配置")?;
-    let now = chrono::Utc::now().timestamp().try_into().map_err(|_| "系统时间无效")?;
+    let config = guard
+        .logins
+        .iter()
+        .find(|item| item.id == item_id)
+        .and_then(|item| item.totp.as_ref())
+        .ok_or("该条目没有 TOTP 配置")?;
+    let now = chrono::Utc::now()
+        .timestamp()
+        .try_into()
+        .map_err(|_| "系统时间无效")?;
     totp::generate(config.as_str(), now).map_err(str::to_owned)
 }
 
@@ -390,7 +402,11 @@ fn show_totp_code(item_id: String, state: State<'_, AppState>) -> Result<totp::C
 }
 
 #[tauri::command]
-fn copy_totp_code(item_id: String, expires_at: u64, state: State<'_, AppState>) -> Result<u64, String> {
+fn copy_totp_code(
+    item_id: String,
+    expires_at: u64,
+    state: State<'_, AppState>,
+) -> Result<u64, String> {
     let code = current_code(&item_id, &state)?;
     if code.expires_at != expires_at {
         return Err("验证码已过期，请重新查看".into());
@@ -399,22 +415,37 @@ fn copy_totp_code(item_id: String, expires_at: u64, state: State<'_, AppState>) 
     if remaining < 2 {
         return Err("验证码即将过期，请等待下一期".into());
     }
-    copy_for(SecretString::from(code.value), &state, remaining.min(CLIPBOARD_CLEAR_SECS))
+    copy_for(
+        SecretString::from(code.value),
+        &state,
+        remaining.min(CLIPBOARD_CLEAR_SECS),
+    )
 }
 
 #[tauri::command]
-fn password_history(item_id: String, state: State<'_, AppState>) -> Result<Vec<dedup::HistorySummary>, String> {
+fn password_history(
+    item_id: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<dedup::HistorySummary>, String> {
     state.lock_session()?.history_summaries(&item_id)
 }
 
 #[tauri::command]
-fn reveal_history_password(item_id: String, token: String, state: State<'_, AppState>) -> Result<String, String> {
+fn reveal_history_password(
+    item_id: String,
+    token: String,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
     let secret = state.lock_session()?.history_password(&item_id, &token)?;
     Ok(secret.as_str().to_owned())
 }
 
 #[tauri::command]
-fn copy_history_password(item_id: String, token: String, state: State<'_, AppState>) -> Result<u64, String> {
+fn copy_history_password(
+    item_id: String,
+    token: String,
+    state: State<'_, AppState>,
+) -> Result<u64, String> {
     let secret = state.lock_session()?.history_password(&item_id, &token)?;
     copy_protected(secret, &state)
 }
@@ -453,7 +484,10 @@ fn copy_protected(secret: SecretString, state: &AppState) -> Result<u64, String>
 
 fn copy_for(secret: SecretString, state: &AppState, seconds: u64) -> Result<u64, String> {
     let expected_gen = {
-        let mut cb_guard = state.clipboard.lock().map_err(|_| "剪贴板保护状态锁异常".to_string())?;
+        let mut cb_guard = state
+            .clipboard
+            .lock()
+            .map_err(|_| "剪贴板保护状态锁异常".to_string())?;
         if state.gate.status().locked {
             return Err("密码库已锁定".into());
         }
@@ -701,8 +735,13 @@ async fn sync_execute_writeback(
         .ok_or_else(|| "尚未连接 Bitwarden / Vaultwarden 服务器".to_string())?;
     let _sync = state.begin_sync()?;
 
-    let result =
-        bitwarden::execute_sync_writeback(conn, &state.session, &resolved_backup_dir, backup_password).await?;
+    let result = bitwarden::execute_sync_writeback(
+        conn,
+        &state.session,
+        &resolved_backup_dir,
+        backup_password,
+    )
+    .await?;
     let connection = conn.status_dto();
     let snapshot = state.lock_session()?.build_snapshot();
 
@@ -729,7 +768,9 @@ async fn sync_repair_uri_checksums(
         .ok_or_else(|| "尚未连接 Bitwarden / Vaultwarden 服务器".to_string())?;
     let _sync = state.begin_sync()?;
 
-    let result = bitwarden::repair_missing_uri_checksums(conn, &resolved_backup_dir, backup_password).await?;
+    let result =
+        bitwarden::repair_missing_uri_checksums(conn, &resolved_backup_dir, backup_password)
+            .await?;
     let connection = conn.status_dto();
     let snapshot = state.lock_session()?.build_snapshot();
 
@@ -792,28 +833,44 @@ fn lock_now(state: State<'_, AppState>) -> Result<(), String> {
 #[tauri::command]
 async fn unlock_session(app: AppHandle) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || app.state::<AppState>().gate.unlock())
-        .await.map_err(|_| "无法启动系统认证")?
+        .await
+        .map_err(|_| "无法启动系统认证")?
 }
 
 // Argon2id in seal/read_version takes ~64 MiB and hundreds of ms, so it runs on the blocking
 // pool instead of an async worker. The std session lock is only taken in synchronous
 // statements before or after the await, never held across it.
 #[tauri::command]
-async fn save_local_vault(path: PathBuf, password: String, state: State<'_, AppState>) -> Result<(), String> {
+async fn save_local_vault(
+    path: PathBuf,
+    password: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
     let password = zeroize::Zeroizing::new(password);
     let plaintext = local_vault::plaintext(&*state.lock_session()?)?;
     tauri::async_runtime::spawn_blocking(move || local_vault::seal(plaintext, &path, &password))
-        .await.map_err(|_| "无法保存加密备份")?
+        .await
+        .map_err(|_| "无法保存加密备份")?
 }
 
 #[tauri::command]
-async fn open_local_vault(path: PathBuf, password: String, state: State<'_, AppState>) -> Result<VaultSnapshotDto, String> {
+async fn open_local_vault(
+    path: PathBuf,
+    password: String,
+    state: State<'_, AppState>,
+) -> Result<VaultSnapshotDto, String> {
     let password = zeroize::Zeroizing::new(password);
     let parsed = tauri::async_runtime::spawn_blocking(move || local_vault::read(&path, &password))
-        .await.map_err(|_| "无法读取加密备份")??;
+        .await
+        .map_err(|_| "无法读取加密备份")??;
     let conn = state.sync_conn.lock().await;
     let mut guard = state.lock_session_for_edit()?;
-    if conn.is_some() || !guard.sources.is_empty() || !guard.logins.is_empty() || !guard.non_logins.is_empty() || guard.build_totp_import_preview().is_some() {
+    if conn.is_some()
+        || !guard.sources.is_empty()
+        || !guard.logins.is_empty()
+        || !guard.non_logins.is_empty()
+        || guard.build_totp_import_preview().is_some()
+    {
         return Err("请在未连接服务器的空工作区打开加密备份".into());
     }
     guard.add_parsed_file(parsed);
@@ -826,19 +883,32 @@ fn snapshot_directory(app: AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-async fn compare_snapshot(path: PathBuf, password: String, state: State<'_, AppState>) -> Result<versions::Comparison, String> {
+async fn compare_snapshot(
+    path: PathBuf,
+    password: String,
+    state: State<'_, AppState>,
+) -> Result<versions::Comparison, String> {
     let password = zeroize::Zeroizing::new(password);
-    let (backup, digest) = tauri::async_runtime::spawn_blocking(move || local_vault::read_version(&path, &password))
-        .await.map_err(|_| "无法读取加密备份")??;
+    let (backup, digest) =
+        tauri::async_runtime::spawn_blocking(move || local_vault::read_version(&path, &password))
+            .await
+            .map_err(|_| "无法读取加密备份")??;
     let session = state.lock_session()?;
     Ok(versions::compare(&session, &backup.logins, digest))
 }
 
 #[tauri::command]
-async fn restore_snapshot_field(path: PathBuf, password: String, request: versions::Restore, state: State<'_, AppState>) -> Result<VaultSnapshotDto, String> {
+async fn restore_snapshot_field(
+    path: PathBuf,
+    password: String,
+    request: versions::Restore,
+    state: State<'_, AppState>,
+) -> Result<VaultSnapshotDto, String> {
     let password = zeroize::Zeroizing::new(password);
-    let (backup, digest) = tauri::async_runtime::spawn_blocking(move || local_vault::read_version(&path, &password))
-        .await.map_err(|_| "无法读取加密备份")??;
+    let (backup, digest) =
+        tauri::async_runtime::spawn_blocking(move || local_vault::read_version(&path, &password))
+            .await
+            .map_err(|_| "无法读取加密备份")??;
     let mut session = state.lock_session_for_edit()?;
     versions::restore(&mut session, &backup.logins, &digest, request)?;
     Ok(session.build_snapshot())
@@ -873,13 +943,15 @@ pub fn run() {
             if state.gate.status().available {
                 let gate = Arc::downgrade(&state.gate);
                 let clipboard = Arc::clone(&state.clipboard);
-                std::thread::Builder::new().name("vault-idle".into()).spawn(move || loop {
-                    std::thread::sleep(Duration::from_secs(1));
-                    let Some(gate) = gate.upgrade() else { break };
-                    if gate.check() {
-                        clear_clipboard_if_matching(&clipboard, None);
-                    }
-                })?;
+                std::thread::Builder::new()
+                    .name("vault-idle".into())
+                    .spawn(move || loop {
+                        std::thread::sleep(Duration::from_secs(1));
+                        let Some(gate) = gate.upgrade() else { break };
+                        if gate.check() {
+                            clear_clipboard_if_matching(&clipboard, None);
+                        }
+                    })?;
             }
             Ok(())
         })

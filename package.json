@@ -8,6 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test tests/",
+    "format": "oxfmt src tests index.html vite.config.ts",
+    "format:check": "oxfmt --check src tests index.html vite.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -22,6 +24,7 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "oxfmt": "0.84.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"
   }

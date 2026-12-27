@@ -3,25 +3,43 @@ import type { MaskedItemDto, SecurityAuditDto, BatchOrganizeEdit } from "./types
 import { byDate, type DateField } from "./recentItems.ts";
 
 export const facets = {
-  hasPassword: "密码", hasTotp: "TOTP", passkey: "Passkey",
-  hasNotes: "备注", website: "网址", folder: "文件夹",
+  hasPassword: "密码",
+  hasTotp: "TOTP",
+  passkey: "Passkey",
+  hasNotes: "备注",
+  website: "网址",
+  folder: "文件夹",
 };
 export type Filters = Partial<Record<keyof typeof facets, boolean>>;
 
-export function browse(items: MaskedItemDto[], field: DateField, query: string, favorites: boolean, filters: Filters, context: SearchContext = {}) {
+export function browse(
+  items: MaskedItemDto[],
+  field: DateField,
+  query: string,
+  favorites: boolean,
+  filters: Filters,
+  context: SearchContext = {},
+) {
   const matches = compileSearch(query, context);
   const conditions = Object.entries(filters);
-  return byDate(items.filter(item => {
-    if (favorites && !item.favorite) return false;
-    if (conditions.length) {
-      const flags = {
-        hasPassword: item.hasPassword, hasTotp: item.hasTotp, passkey: item.passkeyCount > 0,
-        hasNotes: item.hasNotes, website: item.uris.length > 0, folder: !!item.folderName,
-      };
-      if (!conditions.every(([key, value]) => flags[key as keyof Filters] === value)) return false;
-    }
-    return matches(item);
-  }), field);
+  return byDate(
+    items.filter((item) => {
+      if (favorites && !item.favorite) return false;
+      if (conditions.length) {
+        const flags = {
+          hasPassword: item.hasPassword,
+          hasTotp: item.hasTotp,
+          passkey: item.passkeyCount > 0,
+          hasNotes: item.hasNotes,
+          website: item.uris.length > 0,
+          folder: !!item.folderName,
+        };
+        if (!conditions.every(([key, value]) => flags[key as keyof Filters] === value)) return false;
+      }
+      return matches(item);
+    }),
+    field,
+  );
 }
 
 const dayFormat = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric" });
@@ -39,14 +57,17 @@ export function accountKey(username: string) {
 }
 
 export function accountDirectory(items: MaskedItemDto[]) {
-  const groups = new Map<string, {
-    key: string;
-    label: string;
-    sites: Set<string>;
-    total: number;
-    withoutTotp: number;
-    passkeys: number;
-  }>();
+  const groups = new Map<
+    string,
+    {
+      key: string;
+      label: string;
+      sites: Set<string>;
+      total: number;
+      withoutTotp: number;
+      passkeys: number;
+    }
+  >();
   for (const item of items) {
     const key = accountKey(item.username);
     if (!key) continue;
@@ -61,8 +82,8 @@ export function accountDirectory(items: MaskedItemDto[]) {
     // Match the backend's site clusters. Name-only fallback keys aren't sites.
     if (item.siteKey && !item.siteKey.startsWith("name:")) group.sites.add(item.siteKey);
   }
-  return Array.from(groups.values()).sort((a, b) =>
-    b.sites.size - a.sites.size || b.total - a.total || a.key.localeCompare(b.key)
+  return Array.from(groups.values()).sort(
+    (a, b) => b.sites.size - a.sites.size || b.total - a.total || a.key.localeCompare(b.key),
   );
 }
 
@@ -76,23 +97,34 @@ export const shortcuts: { label: string; filters: Filters }[] = [
 
 export function auditTags(audit: SecurityAuditDto) {
   return {
-    "密码复用": new Set(audit.reuseGroups.flatMap(group => group.items.map(item => item.id))),
-    "弱密码": new Set(audit.weakItems.map(row => row.item.id)),
-    "已知泄露": new Set(audit.breachedItems.map(row => row.item.id)),
-    "不安全网址": new Set(audit.unsecuredItems.map(row => row.item.id)),
+    密码复用: new Set(audit.reuseGroups.flatMap((group) => group.items.map((item) => item.id))),
+    弱密码: new Set(audit.weakItems.map((row) => row.item.id)),
+    已知泄露: new Set(audit.breachedItems.map((row) => row.item.id)),
+    不安全网址: new Set(audit.unsecuredItems.map((row) => row.item.id)),
   };
 }
 
 export function organizePreview(items: MaskedItemDto[], folder?: string, favorite?: boolean) {
-  return items.flatMap(item => {
+  return items.flatMap((item) => {
     const target = folder === undefined ? item.folderName : folder.trim() || null;
     const starred = favorite ?? item.favorite;
     if (target === item.folderName && starred === item.favorite) return [];
     const edit: BatchOrganizeEdit = {
-      id: item.id, oldFolder: item.folderName, oldFavorite: item.favorite,
-      oldRevision: item.revisionDate, folder: target ?? "", favorite: starred,
+      id: item.id,
+      oldFolder: item.folderName,
+      oldFavorite: item.favorite,
+      oldRevision: item.revisionDate,
+      folder: target ?? "",
+      favorite: starred,
     };
-    return [{ edit, label: [item.name, item.username, item.sourceLabel, item.isOrganizationItem && "组织条目（仅本地）"].filter(Boolean).join(" · ") }];
+    return [
+      {
+        edit,
+        label: [item.name, item.username, item.sourceLabel, item.isOrganizationItem && "组织条目（仅本地）"]
+          .filter(Boolean)
+          .join(" · "),
+      },
+    ];
   });
 }
 
@@ -125,14 +157,21 @@ export function pinFirst(rows: ReturnType<typeof byDate>, pins: string[]) {
 }
 
 export const periods = {
-  all: "全部日期", today: "今天", yesterday: "昨天", week: "近 7 天",
-  month: "近 30 天", unknown: "时间未知",
+  all: "全部日期",
+  today: "今天",
+  yesterday: "昨天",
+  week: "近 7 天",
+  month: "近 30 天",
+  unknown: "时间未知",
 };
 export type Period = keyof typeof periods | { start: string; end: string };
 
 export function localDate(date: Date) {
-  return [String(date.getFullYear()).padStart(4, "0"), String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0")].join("-");
+  return [
+    String(date.getFullYear()).padStart(4, "0"),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
 }
 
 export function periodLabel(period: Period) {
@@ -143,8 +182,9 @@ export function periodLabel(period: Period) {
 // Calendar days can be 23 or 25 hours long. Use local midnight and an exclusive upper bound.
 export function inPeriod(rows: ReturnType<typeof byDate>, period: Period, today: Date) {
   if (period === "all") return rows;
-  if (period === "unknown") return rows.filter(row => !row.revision);
-  const midnight = (offset: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset).getTime();
+  if (period === "unknown") return rows.filter((row) => !row.revision);
+  const midnight = (offset: number) =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset).getTime();
   let start: number;
   let end: number;
   if (typeof period === "string") {

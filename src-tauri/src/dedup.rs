@@ -1,9 +1,9 @@
 use crate::breach;
 use crate::models::{
     BreachedPasswordDto, ConflictGroupDto, ConflictKind, ConflictMergeSelectionDto, CustomField,
-    ExactDuplicateGroupDto, FolderRecord, ImportSource, LoginUri, MaskedItemDto,
-    Missing2faItemDto, NonLoginItem, PasskeySummaryDto, PasswordHistoryEntry, RevealedSecretDto,
-    ReuseGroupDto, SecretString, SecurityAuditDto, SiteClusterDto, SourceKind, UnsecuredSiteDto,
+    ExactDuplicateGroupDto, FolderRecord, ImportSource, LoginUri, MaskedItemDto, Missing2faItemDto,
+    NonLoginItem, PasskeySummaryDto, PasswordHistoryEntry, ReuseGroupDto, RevealedSecretDto,
+    SecretString, SecurityAuditDto, SiteClusterDto, SourceKind, UnsecuredSiteDto,
     UpdateItemPatchDto, VaultLoginItem, VaultSnapshotDto, WeakPasswordDto,
 };
 use crate::normalize::{
@@ -159,16 +159,14 @@ impl VaultSession {
             return Err("当前没有待应用的 TOTP 导入批次".to_string());
         };
 
-        let entry_by_id: HashMap<&str, &totp_import::PendingTotpImport> = batch
-            .entries
-            .iter()
-            .map(|e| (e.id.as_str(), e))
-            .collect();
+        let entry_by_id: HashMap<&str, &totp_import::PendingTotpImport> =
+            batch.entries.iter().map(|e| (e.id.as_str(), e)).collect();
 
         // Check whether any non-skip action will actually mutate the vault before pushing undo
         let mut will_mutate = false;
         for d in &decisions {
-            if d.action != TotpImportActionKind::Skip && entry_by_id.contains_key(d.import_id.as_str())
+            if d.action != TotpImportActionKind::Skip
+                && entry_by_id.contains_key(d.import_id.as_str())
             {
                 will_mutate = true;
                 break;
@@ -227,10 +225,9 @@ impl VaultSession {
                         summary.attached_count += 1;
                     } else if same_secret {
                         // Upgrade bare Base32 to full otpauth:// URI if applicable
-                        let cur_is_otpauth = item
-                            .totp
-                            .as_ref()
-                            .is_some_and(|t| t.as_str().to_ascii_lowercase().starts_with("otpauth://"));
+                        let cur_is_otpauth = item.totp.as_ref().is_some_and(|t| {
+                            t.as_str().to_ascii_lowercase().starts_with("otpauth://")
+                        });
                         if !cur_is_otpauth {
                             item.totp = Some(entry.raw_uri.clone());
                             item.revision_date = Some(now_iso.clone());
@@ -409,7 +406,11 @@ impl VaultSession {
         Some(RevealedSecretDto {
             id: item.id.clone(),
             password: item.password.as_str().to_string(),
-            totp: item.totp.as_ref().filter(|_| for_edit).map(|t| t.as_str().to_string()),
+            totp: item
+                .totp
+                .as_ref()
+                .filter(|_| for_edit)
+                .map(|t| t.as_str().to_string()),
             notes: item.notes.as_ref().map(|n| n.as_str().to_string()),
         })
     }
@@ -425,8 +426,15 @@ impl VaultSession {
     }
 
     pub fn history_summaries(&self, item_id: &str) -> Result<Vec<HistorySummary>, String> {
-        let item = self.logins.iter().find(|l| l.id == item_id).ok_or("未找到该条目")?;
-        let mut entries: Vec<_> = item.password_history.iter().enumerate()
+        let item = self
+            .logins
+            .iter()
+            .find(|l| l.id == item_id)
+            .ok_or("未找到该条目")?;
+        let mut entries: Vec<_> = item
+            .password_history
+            .iter()
+            .enumerate()
             .filter(|(_, entry)| !entry.password.is_empty())
             .map(|(index, entry)| {
                 let date = chrono::DateTime::parse_from_rfc3339(&entry.last_used_date).ok();
@@ -442,9 +450,14 @@ impl VaultSession {
     }
 
     pub fn history_password(&self, item_id: &str, token: &str) -> Result<SecretString, String> {
-        self.logins.iter().find(|l| l.id == item_id)
-            .and_then(|item| item.password_history.iter().enumerate()
-                .find(|(i, entry)| !entry.password.is_empty() && self.history_token(item_id, *i, entry) == token))
+        self.logins
+            .iter()
+            .find(|l| l.id == item_id)
+            .and_then(|item| {
+                item.password_history.iter().enumerate().find(|(i, entry)| {
+                    !entry.password.is_empty() && self.history_token(item_id, *i, entry) == token
+                })
+            })
             .map(|(_, entry)| entry.password.clone())
             .ok_or_else(|| "历史记录已变更，请重新打开条目".into())
     }
@@ -499,22 +512,36 @@ impl VaultSession {
 
     /// Validate the entire preview before touching either the vault or its undo stack.
     pub fn organize_items(&mut self, edits: Vec<BatchOrganizeEdit>) -> Result<usize, String> {
-        let positions: HashMap<_, _> = self.logins.iter().enumerate()
-            .map(|(i, item)| (item.id.as_str(), i)).collect();
+        let positions: HashMap<_, _> = self
+            .logins
+            .iter()
+            .enumerate()
+            .map(|(i, item)| (item.id.as_str(), i))
+            .collect();
         let mut seen = HashSet::new();
         let mut changes = Vec::new();
         for edit in edits {
-            let &index = positions.get(edit.id.as_str()).ok_or("条目已移除，请重新选择")?;
+            let &index = positions
+                .get(edit.id.as_str())
+                .ok_or("条目已移除，请重新选择")?;
             let item = &self.logins[index];
-            if !seen.insert(index) || item.folder_name != edit.old_folder
-                || item.favorite != edit.old_favorite || item.revision_date != edit.old_revision
+            if !seen.insert(index)
+                || item.folder_name != edit.old_folder
+                || item.favorite != edit.old_favorite
+                || item.revision_date != edit.old_revision
             {
                 return Err("预览已过期或条目重复，请重新选择".into());
             }
-            let folder = if edit.folder.is_empty() { None } else { Some(edit.folder) };
-            if folder != item.folder_name && folder.as_deref().is_some_and(|name| {
-                name.trim() != name || name.chars().any(char::is_control)
-            }) {
+            let folder = if edit.folder.is_empty() {
+                None
+            } else {
+                Some(edit.folder)
+            };
+            if folder != item.folder_name
+                && folder
+                    .as_deref()
+                    .is_some_and(|name| name.trim() != name || name.chars().any(char::is_control))
+            {
                 return Err("文件夹名称含有首尾空格或控制字符".into());
             }
             if folder != item.folder_name || edit.favorite != item.favorite {
@@ -544,11 +571,15 @@ impl VaultSession {
         let pwd_changed = old_pwd.as_str() != new_pwd.as_str();
         if !old_pwd.is_empty() && pwd_changed {
             // Retire the previous password now, even if it was used earlier in a rotation.
-            item.password_history.retain(|h| h.password.as_str() != old_pwd.as_str());
-            item.password_history.insert(0, PasswordHistoryEntry {
-                last_used_date: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
-                password: old_pwd,
-            });
+            item.password_history
+                .retain(|h| h.password.as_str() != old_pwd.as_str());
+            item.password_history.insert(
+                0,
+                PasswordHistoryEntry {
+                    last_used_date: Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
+                    password: old_pwd,
+                },
+            );
             normalize_password_history(item);
         }
         if pwd_changed && !new_pwd.is_empty() {
@@ -562,7 +593,12 @@ impl VaultSession {
         item.password = new_pwd;
     }
 
-    pub(crate) fn restore_field(&mut self, index: usize, old: &VaultLoginItem, field: crate::versions::Field) {
+    pub(crate) fn restore_field(
+        &mut self,
+        index: usize,
+        old: &VaultLoginItem,
+        field: crate::versions::Field,
+    ) {
         use crate::versions::Field;
         self.push_checkpoint();
         let item = &mut self.logins[index];
@@ -947,7 +983,9 @@ impl VaultSession {
             winner.normalized_username = normalize_username(&winner.username);
             winner.password = chosen_password;
             if let Some(date) = chosen_revision {
-                winner.raw_login_extra.insert("passwordRevisionDate".into(), date);
+                winner
+                    .raw_login_extra
+                    .insert("passwordRevisionDate".into(), date);
             } else {
                 winner.raw_login_extra.remove("passwordRevisionDate");
             }
@@ -1103,11 +1141,8 @@ impl VaultSession {
 
     /// Builds a complete masked snapshot safe to transmit to the WebView.
     pub fn build_snapshot(&self) -> VaultSnapshotDto {
-        let sources: HashMap<&str, &ImportSource> = self
-            .sources
-            .iter()
-            .map(|s| (s.id.as_str(), s))
-            .collect();
+        let sources: HashMap<&str, &ImportSource> =
+            self.sources.iter().map(|s| (s.id.as_str(), s)).collect();
 
         let evaluations = self.evaluate_all_passwords();
 
@@ -1120,7 +1155,8 @@ impl VaultSession {
                 let label = source.map_or("未知来源", |s| s.label.as_str());
                 // A pull regenerates local IDs. Scope the opaque pin to the cloud account
                 // and session so matching server IDs in another vault never share a pin.
-                let pin_key = source.and_then(|s| s.cloud_account.as_deref())
+                let pin_key = source
+                    .and_then(|s| s.cloud_account.as_deref())
                     .zip(item.original_id.as_deref())
                     .map(|(account, id)| {
                         let mut hash = Sha256::new();
@@ -1341,7 +1377,8 @@ impl VaultSession {
                 .map(|&i| self.logins[i].password.as_str())
                 .collect();
 
-            let all_empty_password = distinct_passwords.len() == 1 && distinct_passwords.contains("");
+            let all_empty_password =
+                distinct_passwords.len() == 1 && distinct_passwords.contains("");
             let totp_conflict = has_conflicting_totp(&self.logins, &indices);
 
             if distinct_passwords.len() > 1 || all_empty_password || totp_conflict {
@@ -1514,7 +1551,10 @@ impl VaultSession {
             }
 
             let first = &self.logins[indices[0]];
-            let strength_score = evaluations[indices[0]].as_ref().map(|e| e.score).unwrap_or(0);
+            let strength_score = evaluations[indices[0]]
+                .as_ref()
+                .map(|e| e.score)
+                .unwrap_or(0);
             let item_ids = indices.iter().map(|&i| self.logins[i].id.clone()).collect();
 
             reuse_groups.push(ReuseGroupDto {
@@ -1539,8 +1579,7 @@ impl VaultSession {
         for (i, eval_opt) in evaluations.iter().enumerate() {
             if let Some(eval) = eval_opt {
                 if eval.score <= 2 {
-                    if !self.logins[i].totp.is_some()
-                        && self.logins[i].fido2_credentials.is_empty()
+                    if !self.logins[i].totp.is_some() && self.logins[i].fido2_credentials.is_empty()
                     {
                         no_2fa_high_risk_count += 1;
                     }
@@ -1902,58 +1941,16 @@ pub fn site_security_capabilities(site_display: &str) -> Option<(bool, bool)> {
     let domain = site_display.trim().to_ascii_lowercase();
     match domain.as_str() {
         // Sites supporting BOTH 2FA and Passkeys
-        "google.com"
-        | "apple.com"
-        | "icloud.com"
-        | "github.com"
-        | "microsoft.com"
-        | "live.com"
-        | "outlook.com"
-        | "amazon.com"
-        | "amazon.co.jp"
-        | "cloudflare.com"
-        | "paypal.com"
-        | "x.com"
-        | "twitter.com"
-        | "discord.com"
-        | "openai.com"
-        | "chatgpt.com"
-        | "stripe.com"
-        | "notion.so"
-        | "figma.com"
-        | "vercel.com"
-        | "linear.app"
-        | "shopify.com"
-        | "ebay.com"
-        | "adobe.com"
-        | "dropbox.com"
-        | "linkedin.com"
-        | "facebook.com"
-        | "instagram.com"
-        | "tiktok.com"
-        | "binance.com"
-        | "okx.com"
-        | "bybit.com"
-        | "coinbase.com"
-        | "kraken.com"
-        | "playstation.com"
-        | "sony.com"
-        | "nintendo.com"
-        | "uber.com"
-        | "airbnb.com"
-        | "whatsapp.com"
-        | "1password.com"
-        | "bitwarden.com"
-        | "tailscale.com"
-        | "npmjs.com"
-        | "pypi.org"
-        | "gitlab.com"
-        | "atlassian.com"
-        | "slack.com"
-        | "zoom.us"
-        | "reddit.com"
-        | "office.com"
-        | "linux.do" => Some((true, true)),
+        "google.com" | "apple.com" | "icloud.com" | "github.com" | "microsoft.com" | "live.com"
+        | "outlook.com" | "amazon.com" | "amazon.co.jp" | "cloudflare.com" | "paypal.com"
+        | "x.com" | "twitter.com" | "discord.com" | "openai.com" | "chatgpt.com" | "stripe.com"
+        | "notion.so" | "figma.com" | "vercel.com" | "linear.app" | "shopify.com" | "ebay.com"
+        | "adobe.com" | "dropbox.com" | "linkedin.com" | "facebook.com" | "instagram.com"
+        | "tiktok.com" | "binance.com" | "okx.com" | "bybit.com" | "coinbase.com"
+        | "kraken.com" | "playstation.com" | "sony.com" | "nintendo.com" | "uber.com"
+        | "airbnb.com" | "whatsapp.com" | "1password.com" | "bitwarden.com" | "tailscale.com"
+        | "npmjs.com" | "pypi.org" | "gitlab.com" | "atlassian.com" | "slack.com" | "zoom.us"
+        | "reddit.com" | "office.com" | "linux.do" => Some((true, true)),
 
         // Sites supporting 2FA (TOTP / App / Hardware)
         "steampowered.com"
@@ -2043,9 +2040,10 @@ fn compute_watchtower_score(
     let penalty_2fa = ((missing_2fa_count as f64 / total) * 18.0).min(12.0);
     let penalty_http = ((unsecured_count as f64 / total) * 12.0).min(8.0);
 
-    let score = (100.0 - penalty_breach - penalty_weak - penalty_reuse - penalty_2fa - penalty_http)
-        .round()
-        .clamp(0.0, 100.0);
+    let score =
+        (100.0 - penalty_breach - penalty_weak - penalty_reuse - penalty_2fa - penalty_http)
+            .round()
+            .clamp(0.0, 100.0);
     score as u8
 }
 
@@ -2191,7 +2189,8 @@ pub fn merge_into_winner(
 
         // A different password cannot supply the selected password’s revision date.
         for key in ["passwordRevisionDate", "autofillOnPageLoad"] {
-            if key == "passwordRevisionDate" && winner.password.as_str() != other.password.as_str() {
+            if key == "passwordRevisionDate" && winner.password.as_str() != other.password.as_str()
+            {
                 continue;
             }
             if !winner.raw_login_extra.contains_key(key) {
@@ -2229,8 +2228,14 @@ pub fn merge_into_winner(
                 let same_secret = winner.normalized_totp_secret.is_some()
                     && winner.normalized_totp_secret == other.normalized_totp_secret;
                 if same_secret {
-                    if !w_totp.as_str().to_ascii_lowercase().starts_with("otpauth://")
-                        && o_totp.as_str().to_ascii_lowercase().starts_with("otpauth://")
+                    if !w_totp
+                        .as_str()
+                        .to_ascii_lowercase()
+                        .starts_with("otpauth://")
+                        && o_totp
+                            .as_str()
+                            .to_ascii_lowercase()
+                            .starts_with("otpauth://")
                     {
                         winner.totp = Some(o_totp.clone());
                     }
@@ -2273,8 +2278,7 @@ pub fn merge_into_winner(
 
         // Preserve differing alternate login username (e.g. username + email dual-login) as a custom field
         let other_user_trimmed = other.username.trim();
-        if !other_user_trimmed.is_empty()
-            && other.normalized_username != winner.normalized_username
+        if !other_user_trimmed.is_empty() && other.normalized_username != winner.normalized_username
         {
             let alias_fp = (
                 "备用登录名".to_string(),
@@ -2322,10 +2326,9 @@ pub fn merge_into_winner(
             && seen_history.insert(other.password.as_str().to_string())
         {
             winner.password_history.push(PasswordHistoryEntry {
-                last_used_date: other
-                    .revision_date
-                    .clone()
-                    .unwrap_or_else(|| Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)),
+                last_used_date: other.revision_date.clone().unwrap_or_else(|| {
+                    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+                }),
                 password: other.password.clone(),
             });
         }
@@ -2451,11 +2454,15 @@ fn localize_suggestion(s: zxcvbn::feedback::Suggestion) -> String {
             "增加密码总长度比少量符号更有效".to_string()
         }
         Suggestion::AddAnotherWordOrTwo => "再增加若干随机字符以提高熵值".to_string(),
-        Suggestion::CapitalizationDoesntHelpVeryMuch => "仅首字母大写无法显著提升安全性".to_string(),
+        Suggestion::CapitalizationDoesntHelpVeryMuch => {
+            "仅首字母大写无法显著提升安全性".to_string()
+        }
         Suggestion::AllUppercaseIsAlmostAsEasyToGuessAsAllLowercase => {
             "全大写与全小写同样容易被字典破解".to_string()
         }
-        Suggestion::ReversedWordsArentMuchHarderToGuess => "将常见词倒序拼写仍容易被破解".to_string(),
+        Suggestion::ReversedWordsArentMuchHarderToGuess => {
+            "将常见词倒序拼写仍容易被破解".to_string()
+        }
         Suggestion::PredictableSubstitutionsDontHelpVeryMuch => {
             "用 @ 替代 a 等常见替换难以抵御现代字典攻击".to_string()
         }
@@ -2509,7 +2516,9 @@ fn to_masked_dto(
             .raw_login_extra
             .get("passwordRevisionDate")
             .and_then(serde_json::Value::as_str)
-            .filter(|date| !item.password.is_empty() && chrono::DateTime::parse_from_rfc3339(date).is_ok())
+            .filter(|date| {
+                !item.password.is_empty() && chrono::DateTime::parse_from_rfc3339(date).is_ok()
+            })
             .map(str::to_owned),
         strength_score,
     }
@@ -2587,7 +2596,9 @@ mod tests {
 
     #[test]
     fn test_totp_normalization_equivalence() {
-        let a = normalize_totp_secret("otpauth://totp/GitHub:alice?secret=jbsw-y3dp-ehpk3pxp=&issuer=GitHub");
+        let a = normalize_totp_secret(
+            "otpauth://totp/GitHub:alice?secret=jbsw-y3dp-ehpk3pxp=&issuer=GitHub",
+        );
         let b = normalize_totp_secret("JBSWY3DPEHPK3PXP");
         assert_eq!(a, Some("JBSWY3DPEHPK3PXP".to_string()));
         assert_eq!(a, b);
@@ -2633,11 +2644,17 @@ mod tests {
 GitHub,https://www.github.com/session,alice@example.com,Str0ng!Unique#Password99,Backup note from Apple,otpauth://totp/GitHub?secret=JBSWY3DPEHPK3PXP\n";
 
         let mut session = VaultSession::new();
+        session
+            .add_parsed_file(parse_bitwarden_json_str(bw_json, "src-bw", "bw.json", true).unwrap());
         session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "src-bw", "bw.json", true).unwrap(),
-        );
-        session.add_parsed_file(
-            parse_csv_str(apple_csv, SourceKind::AppleCsv, "src-ap", "apple.csv", false).unwrap(),
+            parse_csv_str(
+                apple_csv,
+                SourceKind::AppleCsv,
+                "src-ap",
+                "apple.csv",
+                false,
+            )
+            .unwrap(),
         );
 
         let snap = session.build_snapshot();
@@ -2653,11 +2670,19 @@ GitHub,https://www.github.com/session,alice@example.com,Str0ng!Unique#Password99
 
         let winner = &session.logins[0];
         assert!(winner.revision_date.is_some());
-        assert_ne!(winner.revision_date.as_deref(), Some("2026-01-01T00:00:00Z"));
+        assert_ne!(
+            winner.revision_date.as_deref(),
+            Some("2026-01-01T00:00:00Z")
+        );
         // Winner must keep Passkey, upgrade TOTP to otpauth://, keep both URIs, merge both notes
         assert_eq!(winner.fido2_credentials.len(), 1);
         assert_eq!(winner.uris.len(), 2);
-        assert!(winner.totp.as_ref().unwrap().as_str().starts_with("otpauth://"));
+        assert!(winner
+            .totp
+            .as_ref()
+            .unwrap()
+            .as_str()
+            .starts_with("otpauth://"));
         let notes = winner.notes.as_ref().unwrap().as_str();
         assert!(notes.contains("Main dev account"));
         assert!(notes.contains("Backup note from Apple"));
@@ -2748,9 +2773,7 @@ Example,https://m.example.com,USER@test.com,NewPass#333!VeryStrong,Note C,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         // Must NOT be auto-merged; must require user review in conflict view
         assert_eq!(snap.exact_duplicate_groups.len(), 0);
@@ -2863,7 +2886,10 @@ member.example.tv,https://member.example.tv/login,user@gmail.com,SamePass!2026,E
         // Must NOT auto-merge; must surface as a UsernameAlias conflict group for manual decision
         assert_eq!(snap.exact_duplicate_groups.len(), 0);
         assert_eq!(snap.conflict_groups.len(), 1);
-        assert_eq!(snap.conflict_groups[0].conflict_kind, ConflictKind::UsernameAlias);
+        assert_eq!(
+            snap.conflict_groups[0].conflict_kind,
+            ConflictKind::UsernameAlias
+        );
         assert!(snap.conflict_groups[0].username.contains("alice_handle"));
         assert!(snap.conflict_groups[0].username.contains("user@gmail.com"));
 
@@ -2947,18 +2973,30 @@ id.tvb.com,https://id.tvb.com,,TvbPass!22,,\n";
     #[test]
     fn cloud_pins_survive_local_id_rotation_but_are_account_scoped() {
         let mut session = VaultSession::new();
-        session.add_parsed_file(parse_csv_str(
-            "Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.test,user,pass1,,\n",
-            SourceKind::AppleCsv, "s", "pins.csv", true,
-        ).unwrap());
+        session.add_parsed_file(
+            parse_csv_str(
+                "Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.test,user,pass1,,\n",
+                SourceKind::AppleCsv,
+                "s",
+                "pins.csv",
+                true,
+            )
+            .unwrap(),
+        );
         session.logins[0].original_id = Some("remote".into());
         assert!(session.build_snapshot().items[0].pin_key.is_none());
         session.sources[0].cloud_account = Some("account-a".into());
         let key = session.build_snapshot().items[0].pin_key.clone().unwrap();
         session.logins[0].id = "new-id".into();
-        assert_eq!(session.build_snapshot().items[0].pin_key.as_ref(), Some(&key));
+        assert_eq!(
+            session.build_snapshot().items[0].pin_key.as_ref(),
+            Some(&key)
+        );
         session.sources[0].cloud_account = Some("account-b".into());
-        assert_ne!(session.build_snapshot().items[0].pin_key.as_ref(), Some(&key));
+        assert_ne!(
+            session.build_snapshot().items[0].pin_key.as_ref(),
+            Some(&key)
+        );
     }
 
     #[test]
@@ -2970,26 +3008,51 @@ id.tvb.com,https://id.tvb.com,,TvbPass!22,,\n";
         ).unwrap());
         let ids: Vec<_> = session.logins.iter().map(|i| i.id.clone()).collect();
         let edit = |index: usize, folder: &str, favorite: bool| BatchOrganizeEdit {
-            id: ids[index].clone(), old_folder: None, old_favorite: false, old_revision: None,
-            folder: folder.into(), favorite,
+            id: ids[index].clone(),
+            old_folder: None,
+            old_favorite: false,
+            old_revision: None,
+            folder: folder.into(),
+            favorite,
         };
         assert_eq!(session.organize_items(vec![edit(0, "", false)]).unwrap(), 0);
-        assert!(session.organize_items(vec![edit(0, "A", true), edit(0, "B", false)]).is_err());
-        assert!(session.organize_items(vec![edit(0, "A", true), edit(1, " ", false)]).is_err());
+        assert!(session
+            .organize_items(vec![edit(0, "A", true), edit(0, "B", false)])
+            .is_err());
+        assert!(session
+            .organize_items(vec![edit(0, "A", true), edit(1, " ", false)])
+            .is_err());
         assert!(session.undo_stack.is_empty());
         assert!(!session.logins[0].favorite);
-        assert_eq!(session.organize_items(vec![edit(0, "Work", true), edit(1, "", true), edit(2, "", false)]).unwrap(), 2);
+        assert_eq!(
+            session
+                .organize_items(vec![
+                    edit(0, "Work", true),
+                    edit(1, "", true),
+                    edit(2, "", false)
+                ])
+                .unwrap(),
+            2
+        );
         assert_eq!(session.undo_stack.len(), 1);
         assert!(session.logins[0].favorite && session.logins[1].favorite);
         assert_eq!(session.logins[0].folder_name.as_deref(), Some("Work"));
         assert!(session.logins[0].revision_date.is_some());
-        assert_eq!(session.logins[0].revision_date, session.logins[1].revision_date);
+        assert_eq!(
+            session.logins[0].revision_date,
+            session.logins[1].revision_date
+        );
         assert!(session.logins[2].revision_date.is_none());
         assert!(session.logins[0].password_history.is_empty());
-        assert!(session.organize_items(vec![edit(2, "A", true), edit(1, "", false)]).is_err());
+        assert!(session
+            .organize_items(vec![edit(2, "A", true), edit(1, "", false)])
+            .is_err());
         assert!(!session.logins[2].favorite);
         assert!(session.undo());
-        assert!(session.logins.iter().all(|i| !i.favorite && i.folder_name.is_none() && i.revision_date.is_none()));
+        assert!(session
+            .logins
+            .iter()
+            .all(|i| !i.favorite && i.folder_name.is_none() && i.revision_date.is_none()));
     }
 
     #[test]
@@ -3036,15 +3099,33 @@ GitHub,https://github.com,alice,OldWeakPass1,Initial note,\n";
         let snapshot = session.build_snapshot();
         let masked = find_masked(&snapshot, &id);
         assert!(masked.password_revision_date.is_some());
-        assert!(session.reveal_item_secret(&id, false).unwrap().totp.is_none());
-        assert!(session.reveal_item_secret(&id, true).unwrap().totp.is_some());
+        assert!(session
+            .reveal_item_secret(&id, false)
+            .unwrap()
+            .totp
+            .is_none());
+        assert!(session
+            .reveal_item_secret(&id, true)
+            .unwrap()
+            .totp
+            .is_some());
         assert!(masked.creation_date.is_none());
 
         let history = session.history_summaries(&id).unwrap();
         assert_eq!(history.len(), 1);
-        assert!(!serde_json::to_string(&history).unwrap().contains("OldWeakPass1"));
-        assert_eq!(session.history_password(&id, &history[0].token).unwrap().as_str(), "OldWeakPass1");
-        assert!(session.history_password("other", &history[0].token).is_err());
+        assert!(!serde_json::to_string(&history)
+            .unwrap()
+            .contains("OldWeakPass1"));
+        assert_eq!(
+            session
+                .history_password(&id, &history[0].token)
+                .unwrap()
+                .as_str(),
+            "OldWeakPass1"
+        );
+        assert!(session
+            .history_password("other", &history[0].token)
+            .is_err());
         assert!(session.history_password(&id, "invalid").is_err());
 
         // Delete item -> 0 logins, Undo -> restores edited item, Undo again -> restores original
@@ -3157,9 +3238,7 @@ GitHub,https://github.com,alice,password,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         assert_eq!(snap.conflict_groups.len(), 1);
 
@@ -3221,9 +3300,7 @@ GitHub,https://github.com,alice,password,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         assert_eq!(snap.conflict_groups.len(), 1);
         let gid = snap.conflict_groups[0].group_id.clone();
@@ -3264,8 +3341,14 @@ GitHub,https://github.com,alice,password,,\n";
         let merged = &session.logins[0];
         let snapshot = session.build_snapshot();
         let masked = find_masked(&snapshot, &merged.id);
-        assert_eq!(masked.creation_date.as_deref(), Some("2024-01-01T00:00:00Z"));
-        assert_eq!(masked.password_revision_date.as_deref(), Some("2026-05-01T00:00:00Z"));
+        assert_eq!(
+            masked.creation_date.as_deref(),
+            Some("2024-01-01T00:00:00Z")
+        );
+        assert_eq!(
+            masked.password_revision_date.as_deref(),
+            Some("2026-05-01T00:00:00Z")
+        );
         assert_eq!(merged.original_id.as_deref(), Some("tvb-old"));
         assert_eq!(merged.name, "member.tvb.com");
         assert_eq!(merged.username, "alice@gmail.com");
@@ -3273,7 +3356,10 @@ GitHub,https://github.com,alice,password,,\n";
         assert_eq!(merged.fido2_credentials.len(), 1);
         assert_eq!(merged.uris.len(), 2);
         assert_eq!(merged.password_history.len(), 1);
-        assert_eq!(merged.password_history[0].password.as_str(), "OldPassword#111");
+        assert_eq!(
+            merged.password_history[0].password.as_str(),
+            "OldPassword#111"
+        );
     }
 
     #[test]
@@ -3318,16 +3404,26 @@ GitHub,https://github.com,alice,password,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         assert_eq!(snap.conflict_groups.len(), 1);
         assert_eq!(snap.conflict_groups[0].item_ids.len(), 3);
         let gid = snap.conflict_groups[0].group_id.clone();
 
-        let alice_id = session.logins.iter().find(|l| l.original_id.as_deref() == Some("g-alice")).unwrap().id.clone();
-        let blank_id = session.logins.iter().find(|l| l.original_id.as_deref() == Some("g-blank")).unwrap().id.clone();
+        let alice_id = session
+            .logins
+            .iter()
+            .find(|l| l.original_id.as_deref() == Some("g-alice"))
+            .unwrap()
+            .id
+            .clone();
+        let blank_id = session
+            .logins
+            .iter()
+            .find(|l| l.original_id.as_deref() == Some("g-blank"))
+            .unwrap()
+            .id
+            .clone();
 
         // Merge ONLY Alice + Blank; Bob is unchecked and must remain completely untouched!
         let removed = session
@@ -3348,10 +3444,18 @@ GitHub,https://github.com,alice,password,,\n";
         assert_eq!(removed, 1);
         assert_eq!(session.logins.len(), 2);
         // Bob is still completely intact!
-        let bob = session.logins.iter().find(|l| l.username == "bob@gmail.com").unwrap();
+        let bob = session
+            .logins
+            .iter()
+            .find(|l| l.username == "bob@gmail.com")
+            .unwrap();
         assert_eq!(bob.password.as_str(), "BobSeparatePassword!3");
         // Alice has new password + archived old password + primary TOTP + backup TOTP hidden field!
-        let alice = session.logins.iter().find(|l| l.username == "alice@gmail.com").unwrap();
+        let alice = session
+            .logins
+            .iter()
+            .find(|l| l.username == "alice@gmail.com")
+            .unwrap();
         assert_eq!(alice.password.as_str(), "AliceNewPassword!2");
         assert_eq!(alice.totp.as_ref().unwrap().as_str(), "JBSWY3DPEHPK3PXP");
         assert!(alice.fields.iter().any(|f| {
@@ -3394,15 +3498,28 @@ GitHub,https://github.com,alice,password,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         assert_eq!(snap.conflict_groups.len(), 1);
-        assert_eq!(snap.conflict_groups[0].conflict_kind, ConflictKind::UsernameAlias);
+        assert_eq!(
+            snap.conflict_groups[0].conflict_kind,
+            ConflictKind::UsernameAlias
+        );
 
-        let pwd_id = session.logins.iter().find(|l| l.original_id.as_deref() == Some("gh-pwd")).unwrap().id.clone();
-        let pk_id = session.logins.iter().find(|l| l.original_id.as_deref() == Some("gh-pk")).unwrap().id.clone();
+        let pwd_id = session
+            .logins
+            .iter()
+            .find(|l| l.original_id.as_deref() == Some("gh-pwd"))
+            .unwrap()
+            .id
+            .clone();
+        let pk_id = session
+            .logins
+            .iter()
+            .find(|l| l.original_id.as_deref() == Some("gh-pk"))
+            .unwrap()
+            .id
+            .clone();
 
         // Can merge via arbitrary "manual" group_id as well as detected group_id!
         let removed = session
@@ -3427,7 +3544,12 @@ GitHub,https://github.com,alice,password,,\n";
         assert_eq!(merged.username, "alice@gmail.com");
         assert_eq!(merged.password.as_str(), "StrongGitHubPassword!19");
         assert_eq!(merged.fido2_credentials.len(), 1);
-        assert!(merged.totp.as_ref().unwrap().as_str().starts_with("otpauth://"));
+        assert!(merged
+            .totp
+            .as_ref()
+            .unwrap()
+            .as_str()
+            .starts_with("otpauth://"));
         assert!(merged.fields.iter().any(|f| {
             f.name.as_deref() == Some("备用登录名")
                 && f.value.as_ref().map(|v| v.as_str()) == Some("alicehandle")
@@ -3538,9 +3660,7 @@ Local,http://localhost:3000,dev,X9!vQ2#mK8$pL5&rT7*wB,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         assert_eq!(snap.audit.unsecured_items.len(), 2);
         // Empty-password GitHub bookmark should NOT trigger missing_2fa warning
@@ -3639,9 +3759,7 @@ Local,http://localhost:3000,dev,X9!vQ2#mK8$pL5&rT7*wB,,\n";
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
 
         let aegis_txt = "\
 otpauth://totp/GitHub:alice%40gmail.com?secret=JBSWY3DPEHPK3PXP&issuer=GitHub\n\
@@ -3655,7 +3773,11 @@ otpauth://totp/UnknownService:bob?secret=KRSXG5CTMVRXEZLU&issuer=UnknownService\
 
         let gh_row = preview.rows.iter().find(|r| r.issuer == "GitHub").unwrap();
         assert_eq!(gh_row.status, totp_import::TotpMatchStatus::ExactAttach);
-        let cf_row = preview.rows.iter().find(|r| r.issuer == "Cloudflare").unwrap();
+        let cf_row = preview
+            .rows
+            .iter()
+            .find(|r| r.issuer == "Cloudflare")
+            .unwrap();
         assert_eq!(cf_row.status, totp_import::TotpMatchStatus::AlreadySame);
         let aws_row = preview
             .rows
@@ -3767,9 +3889,7 @@ otpauth://totp/UnknownService:bob?secret=KRSXG5CTMVRXEZLU&issuer=UnknownService\
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(bw_json, "s1", "bw.json", true).unwrap());
         let snap = session.build_snapshot();
         let masked = find_masked(&snap, &snap.site_clusters[0].item_ids[0]);
         assert_eq!(masked.passkeys.len(), 2);
@@ -3802,7 +3922,10 @@ otpauth://totp/UnknownService:bob?secret=KRSXG5CTMVRXEZLU&issuer=UnknownService\
         let after = find_masked(&snap2, &snap2.site_clusters[0].item_ids[0]);
         assert_eq!(after.passkey_count, 1);
         assert_eq!(after.passkeys.len(), 1);
-        assert_eq!(after.passkeys[0].rp_id.as_deref(), Some("login.microsoft.com"));
+        assert_eq!(
+            after.passkeys[0].rp_id.as_deref(),
+            Some("login.microsoft.com")
+        );
 
         assert!(session.undo());
         let snap3 = session.build_snapshot();

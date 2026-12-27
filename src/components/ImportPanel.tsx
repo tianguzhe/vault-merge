@@ -1,32 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
-import {
-  FileJson,
-  FileSpreadsheet,
-  FileUp,
-  KeyRound,
-  ShieldCheck,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { FileJson, FileSpreadsheet, FileUp, KeyRound, ShieldCheck, Trash2, UploadCloud } from "lucide-react";
 import { pickVaultFiles, previewTotpFile } from "../api";
-import type {
-  ImportSource,
-  MaskedItemDto,
-  SourceKind,
-  TotpImportPreviewDto,
-  VaultSnapshotDto,
-} from "../types";
+import type { ImportSource, MaskedItemDto, SourceKind, TotpImportPreviewDto, VaultSnapshotDto } from "../types";
 import { TotpBatchImportCard } from "./TotpBatchImportCard";
 
 interface ImportPanelProps {
   sources: ImportSource[];
   allLogins: MaskedItemDto[];
-  onImportPaths: (
-    paths: string[],
-    sourceKind: SourceKind | null,
-    isPrimary: boolean
-  ) => Promise<void>;
+  onImportPaths: (paths: string[], sourceKind: SourceKind | null, isPrimary: boolean) => Promise<void>;
   onRemoveSource: (sourceId: string) => Promise<void>;
   onSnapshotUpdate: (next: VaultSnapshotDto) => void;
   onNotify: (msg: string, kind?: "info" | "success" | "error") => void;
@@ -45,11 +27,9 @@ export function ImportPanel({
   const [subTab, setSubTab] = useState<"vault" | "totp">("vault");
   const [dragging, setDragging] = useState(false);
   const [formatOverride, setFormatOverride] = useState<string>("auto");
-  const [droppedTotpPreview, setDroppedTotpPreview] =
-    useState<TotpImportPreviewDto | null>(null);
+  const [droppedTotpPreview, setDroppedTotpPreview] = useState<TotpImportPreviewDto | null>(null);
 
-  const resolvedKind: SourceKind | null =
-    formatOverride === "auto" ? null : (formatOverride as SourceKind);
+  const resolvedKind: SourceKind | null = formatOverride === "auto" ? null : (formatOverride as SourceKind);
 
   const consumeDroppedPreview = useCallback(() => {
     setDroppedTotpPreview(null);
@@ -72,17 +52,14 @@ export function ImportPanel({
           setDragging(false);
           if (payload.paths && payload.paths.length > 0) {
             const firstLower = payload.paths[0].toLowerCase();
-            if (
-              payload.paths.length === 1 &&
-              (firstLower.endsWith(".txt") || firstLower.endsWith(".uri"))
-            ) {
+            if (payload.paths.length === 1 && (firstLower.endsWith(".txt") || firstLower.endsWith(".uri"))) {
               setSubTab("totp");
               void previewTotpFile(payload.paths[0])
                 .then((res) => {
                   setDroppedTotpPreview(res);
                   onNotify(
                     `已解析 ${res.parsedCount} 条 TOTP（来自 ${res.sourceLabel}），请核对匹配结果后确认应用`,
-                    "success"
+                    "success",
                   );
                 })
                 .catch((e) => onNotify(String(e), "error"));
@@ -117,10 +94,7 @@ export function ImportPanel({
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <div>
         <div className="subtabs">
-          <button
-            className={`subtab ${subTab === "vault" ? "active" : ""}`}
-            onClick={() => setSubTab("vault")}
-          >
+          <button className={`subtab ${subTab === "vault" ? "active" : ""}`} onClick={() => setSubTab("vault")}>
             密码库文件导入 ({sources.length})
           </button>
           <button
@@ -152,24 +126,25 @@ export function ImportPanel({
             </div>
             <div style={{ fontSize: 13, color: "var(--text-secondary)", maxWidth: 600, lineHeight: 1.6 }}>
               支持 <strong>Bitwarden 未加密 .json</strong>、<strong>Apple 密码 .csv</strong>、
-              <strong>1Password .csv / .1pux</strong> 以及 <strong>Aegis otpauth:// .txt</strong>。
-              通过 Tauri 原生路径直传 Rust 解析，明文密码与 2FA 密钥全程不进入 WebView。
+              <strong>1Password .csv / .1pux</strong> 以及 <strong>Aegis otpauth:// .txt</strong>。 通过 Tauri
+              原生路径直传 Rust 解析，明文密码与 2FA 密钥全程不进入 WebView。
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 6, flexWrap: "wrap", justifyContent: "center" }}>
-              <button
-                className="btn btn-primary"
-                onClick={() => handleChooseFiles(true)}
-                disabled={busy}
-              >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                marginTop: 6,
+                flexWrap: "wrap",
+                justifyContent: "center",
+              }}
+            >
+              <button className="btn btn-primary" onClick={() => handleChooseFiles(true)} disabled={busy}>
                 <FileJson size={15} />
                 导入主密码库（优先保留）
               </button>
-              <button
-                className="btn"
-                onClick={() => handleChooseFiles(false)}
-                disabled={busy}
-              >
+              <button className="btn" onClick={() => handleChooseFiles(false)} disabled={busy}>
                 <FileSpreadsheet size={15} />
                 叠加导入外部导出文件（可多选）
               </button>
@@ -190,7 +165,15 @@ export function ImportPanel({
           </div>
 
           <div className="card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                flexWrap: "wrap",
+              }}
+            >
               <div style={{ fontSize: 14.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
                 <FileUp size={16} color="var(--accent)" />
                 已导入数据源列表（{sources.length}）
@@ -203,7 +186,8 @@ export function ImportPanel({
 
             {sources.length === 0 ? (
               <div style={{ padding: "24px 0", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                暂无已导入文件。建议先导入 Bitwarden 主库（或通过「云端同步」拉取），再叠加导入外部导出或 Aegis 2FA 列表。
+                暂无已导入文件。建议先导入 Bitwarden 主库（或通过「云端同步」拉取），再叠加导入外部导出或 Aegis 2FA
+                列表。
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -238,11 +222,7 @@ export function ImportPanel({
                       </div>
                     </div>
 
-                    <button
-                      className="btn btn-danger btn-sm"
-                      onClick={() => onRemoveSource(src.id)}
-                      disabled={busy}
-                    >
+                    <button className="btn btn-danger btn-sm" onClick={() => onRemoveSource(src.id)} disabled={busy}>
                       <Trash2 size={13} />
                       移除
                     </button>

@@ -9,11 +9,7 @@ interface SecretCellProps {
   showNotesWhenRevealed?: boolean;
 }
 
-export function SecretCell({
-  item,
-  onNotify,
-  showNotesWhenRevealed = true,
-}: SecretCellProps) {
+export function SecretCell({ item, onNotify, showNotesWhenRevealed = true }: SecretCellProps) {
   const [revealed, setRevealed] = useState<RevealedSecretDto | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +26,9 @@ export function SecretCell({
 
   useEffect(() => {
     hide();
-    return () => { generation.current++; };
+    return () => {
+      generation.current++;
+    };
   }, [item]);
 
   useEffect(() => {
@@ -109,9 +107,7 @@ export function SecretCell({
           }}
           title={revealed ? undefined : item.maskedPassword}
         >
-          {revealed
-            ? revealed.password || "（无密码 / 纯 Passkey）"
-            : item.maskedPassword}
+          {revealed ? revealed.password || "（无密码 / 纯 Passkey）" : item.maskedPassword}
         </span>
 
         <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
@@ -126,19 +122,17 @@ export function SecretCell({
             </button>
           )}
           {item.hasPassword && (
-            <button
-              className="btn btn-icon"
-              onClick={() => handleCopy()}
-              title="Rust 侧直接复制密码（30秒后校验清空）"
-            >
+            <button className="btn btn-icon" onClick={() => handleCopy()} title="Rust 侧直接复制密码（30秒后校验清空）">
               <Copy size={13} />
             </button>
           )}
           {item.hasTotp && (
             <button
               className="btn btn-icon"
-              onClick={() => toggle("code")} disabled={loading}
-              aria-expanded={!!code} title={code ? "隐藏验证码" : "查看动态验证码"}
+              onClick={() => toggle("code")}
+              disabled={loading}
+              aria-expanded={!!code}
+              title={code ? "隐藏验证码" : "查看动态验证码"}
             >
               <ShieldCheck size={13} />
             </button>
@@ -162,12 +156,20 @@ export function SecretCell({
         </div>
       )}
 
-      {code && <div className="totp-code">
-        <strong className="mono">{code.value}</strong>
-        <span>{remaining} 秒</span>
-        <button className="btn btn-icon" title="复制动态验证码" disabled={remaining < 2}
-          onClick={() => handleCopy(code)}><Copy size={13} /></button>
-      </div>}
+      {code && (
+        <div className="totp-code">
+          <strong className="mono">{code.value}</strong>
+          <span>{remaining} 秒</span>
+          <button
+            className="btn btn-icon"
+            title="复制动态验证码"
+            disabled={remaining < 2}
+            onClick={() => handleCopy(code)}
+          >
+            <Copy size={13} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

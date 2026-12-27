@@ -40,7 +40,8 @@ pub fn build_bitwarden_export_json(session: &VaultSession) -> (Value, usize) {
     }
 
     // 2. Serialize login items losslessly
-    let mut items_json: Vec<Value> = Vec::with_capacity(session.logins.len() + session.non_logins.len());
+    let mut items_json: Vec<Value> =
+        Vec::with_capacity(session.logins.len() + session.non_logins.len());
 
     for login in &session.logins {
         let mapped_folder_id = login
@@ -237,7 +238,11 @@ fn serialize_login_item(item: &VaultLoginItem, folder_id: Option<String>) -> Val
                 insert_opt_str(&mut c_obj, "userName", c.user_name.as_deref());
                 insert_opt_str(&mut c_obj, "counter", c.counter.as_deref());
                 insert_opt_str(&mut c_obj, "rpName", c.rp_name.as_deref());
-                insert_opt_str(&mut c_obj, "userDisplayName", c.user_display_name.as_deref());
+                insert_opt_str(
+                    &mut c_obj,
+                    "userDisplayName",
+                    c.user_display_name.as_deref(),
+                );
                 insert_opt_str(&mut c_obj, "discoverable", c.discoverable.as_deref());
                 insert_opt_str(&mut c_obj, "creationDate", c.creation_date.as_deref());
                 Value::Object(c_obj)
@@ -262,8 +267,8 @@ pub fn write_bitwarden_export_file(
     output_path: &Path,
 ) -> Result<ExportSummaryDto, String> {
     let (mut doc, folder_count) = build_bitwarden_export_json(session);
-    let mut json_string =
-        serde_json::to_string_pretty(&doc).map_err(|e| format!("序列化 Bitwarden JSON 失败: {e}"))?;
+    let mut json_string = serde_json::to_string_pretty(&doc)
+        .map_err(|e| format!("序列化 Bitwarden JSON 失败: {e}"))?;
     crate::models::zeroize_json_value(&mut doc);
 
     let write_res = write_file_atomically(output_path, json_string.as_bytes());
@@ -359,11 +364,10 @@ mod tests {
         }"#;
 
         let mut session = VaultSession::new();
-        session.add_parsed_file(
-            parse_bitwarden_json_str(input, "s1", "bw.json", true).unwrap(),
-        );
+        session.add_parsed_file(parse_bitwarden_json_str(input, "s1", "bw.json", true).unwrap());
 
-        let tmp_path = std::env::temp_dir().join(format!("vaultmerge_test_{}.json", Uuid::new_v4()));
+        let tmp_path =
+            std::env::temp_dir().join(format!("vaultmerge_test_{}.json", Uuid::new_v4()));
         let summary = write_bitwarden_export_file(&session, &tmp_path).unwrap();
         assert_eq!(summary.exported_logins, 1);
         assert_eq!(summary.exported_non_logins, 1);

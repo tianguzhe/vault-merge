@@ -1,17 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  Dices,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Pencil,
-  Plus,
-  RotateCcw,
-  Save,
-  Scissors,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Dices, Eye, EyeOff, KeyRound, Pencil, Plus, RotateCcw, Save, Scissors, Trash2, X } from "lucide-react";
 import { PasswordHistory } from "./PasswordHistory";
 import { revealItemSecret } from "../api";
 import type { MaskedItemDto, UpdateItemPatch } from "../types";
@@ -67,13 +55,7 @@ function simplifyUriToOrigin(raw: string): string | null {
   }
 }
 
-export function ItemEditModal({
-  item,
-  onClose,
-  onSave,
-  onDelete,
-  busy,
-}: ItemEditModalProps) {
+export function ItemEditModal({ item, onClose, onSave, onDelete, busy }: ItemEditModalProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   useLayoutEffect(() => {
@@ -130,7 +112,9 @@ export function ItemEditModal({
         setTotp(secret.totp ?? "");
         setNotes(secret.notes ?? "");
       })
-      .catch(() => { if (active) setLoadFailed(true); })
+      .catch(() => {
+        if (active) setLoadFailed(true);
+      })
       .finally(() => {
         if (active) setLoadingSecret(false);
       });
@@ -148,7 +132,10 @@ export function ItemEditModal({
 
   useEffect(() => {
     if (!showSeed && !showPassword) return;
-    function hide() { setShowSeed(false); setShowPassword(false); }
+    function hide() {
+      setShowSeed(false);
+      setShowPassword(false);
+    }
     const timeout = window.setTimeout(hide, 20000);
     window.addEventListener("blur", hide);
     document.addEventListener("visibilitychange", hide);
@@ -165,9 +152,7 @@ export function ItemEditModal({
     e.preventDefault();
     if (!item || busy || loadingSecret || loadFailed) return;
 
-    const uris = uriList
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
+    const uris = uriList.map((s) => s.trim()).filter((s) => s.length > 0);
 
     setError("");
     try {
@@ -208,8 +193,15 @@ export function ItemEditModal({
   }
 
   return (
-    <dialog ref={dialog} className="modal-panel" aria-labelledby="edit-title"
-      onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+    <dialog
+      ref={dialog}
+      className="modal-panel"
+      aria-labelledby="edit-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
       <div className="edit-content">
         <div
           style={{
@@ -220,27 +212,27 @@ export function ItemEditModal({
           }}
         >
           <div>
-            <div id="edit-title" style={{ fontSize: 16, fontWeight: 600 }}>编辑登录条目</div>
+            <div id="edit-title" style={{ fontSize: 16, fontWeight: 600 }}>
+              编辑登录条目
+            </div>
             <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
               {item.sourceLabel} · 保存后可随时撤销，改密时旧密码自动归档至历史记录
             </div>
           </div>
-          <button
-            className="btn btn-icon"
-            onClick={onClose}
-            disabled={busy}
-            title="关闭"
-          >
+          <button className="btn btn-icon" onClick={onClose} disabled={busy} title="关闭">
             <X size={15} />
           </button>
         </div>
 
-        {loadFailed ? <div role="alert">读取条目失败，已停用保存。请关闭后重试。</div> : loadingSecret ? (
+        {loadFailed ? (
+          <div role="alert">读取条目失败，已停用保存。请关闭后重试。</div>
+        ) : loadingSecret ? (
           <div style={{ padding: "32px 0", textAlign: "center", color: "var(--text-secondary)", fontSize: 13 }}>
             正在从 Rust 后端按需读取条目详情...
           </div>
         ) : (
-          <form autoComplete="off"
+          <form
+            autoComplete="off"
             onSubmit={handleSubmit}
             style={{ display: "flex", flexDirection: "column", gap: 12 }}
           >
@@ -278,7 +270,9 @@ export function ItemEditModal({
               </label>
               <div style={{ display: "flex", gap: 6 }}>
                 <input
-                  id="edit-password" autoComplete="off" spellCheck={false}
+                  id="edit-password"
+                  autoComplete="off"
+                  spellCheck={false}
                   className="input mono"
                   style={{ flex: 1 }}
                   type={showPassword ? "text" : "password"}
@@ -307,19 +301,33 @@ export function ItemEditModal({
                   随机强密
                 </button>
               </div>
-              <PasswordHistory key={item.id} itemId={item.id} busy={busy}
-                onUse={value => { setShowPassword(false); setPassword(value); }} />
+              <PasswordHistory
+                key={item.id}
+                itemId={item.id}
+                busy={busy}
+                onUse={(value) => {
+                  setShowPassword(false);
+                  setPassword(value);
+                }}
+              />
             </div>
 
             <div className="field-row">
               <label className="field-label" htmlFor="edit-totp">
                 TOTP 2FA 密钥或 otpauth:// URI（可选）
               </label>
-              <div style={{display: "flex", gap: 8, alignItems: "center"}}>
-                <input id="edit-totp" spellCheck={false} className="input mono" autoComplete="off"
-                  type={showSeed ? "text" : "password"} style={{flex: 1}} value={totp}
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <input
+                  id="edit-totp"
+                  spellCheck={false}
+                  className="input mono"
+                  autoComplete="off"
+                  type={showSeed ? "text" : "password"}
+                  style={{ flex: 1 }}
+                  value={totp}
                   onChange={(e) => setTotp(e.target.value)}
-                  placeholder="Base32 密钥或 otpauth://totp/..." />
+                  placeholder="Base32 密钥或 otpauth://totp/..."
+                />
                 <button type="button" className="btn btn-sm" onClick={() => setShowSeed(!showSeed)}>
                   {showSeed ? "隐藏密钥" : "显示密钥"}
                 </button>
@@ -340,8 +348,7 @@ export function ItemEditModal({
                   <span className="field-label">Passkey 通行密钥</span>
                   {(item.passkeys ?? []).length > 0 ? (
                     <span className="pill pill-emerald" style={{ height: 19, fontSize: 11 }}>
-                      保留 {(item.passkeys ?? []).length - removedPasskeyFps.length} /{" "}
-                      {(item.passkeys ?? []).length}
+                      保留 {(item.passkeys ?? []).length - removedPasskeyFps.length} / {(item.passkeys ?? []).length}
                     </span>
                   ) : (
                     <span className="pill" style={{ height: 19, fontSize: 11 }}>
@@ -355,18 +362,12 @@ export function ItemEditModal({
                     type="button"
                     className="btn btn-xs btn-danger"
                     onClick={() => {
-                      const allFps = (item.passkeys ?? []).map(
-                        (p) => p.credentialFingerprint
-                      );
-                      setRemovedPasskeyFps((prev) =>
-                        prev.length === allFps.length ? [] : allFps
-                      );
+                      const allFps = (item.passkeys ?? []).map((p) => p.credentialFingerprint);
+                      setRemovedPasskeyFps((prev) => (prev.length === allFps.length ? [] : allFps));
                     }}
                     disabled={busy}
                   >
-                    {removedPasskeyFps.length === (item.passkeys ?? []).length
-                      ? "恢复全部"
-                      : "全部标记移除"}
+                    {removedPasskeyFps.length === (item.passkeys ?? []).length ? "恢复全部" : "全部标记移除"}
                   </button>
                 )}
               </div>
@@ -411,9 +412,7 @@ export function ItemEditModal({
                           </div>
                           <div className="mono truncate" style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
                             {pk.userName || "（无 Passkey 用户名）"}
-                            {pk.creationDate
-                              ? ` · 创建于 ${pk.creationDate.slice(0, 16).replace("T", " ")}`
-                              : ""}
+                            {pk.creationDate ? ` · 创建于 ${pk.creationDate.slice(0, 16).replace("T", " ")}` : ""}
                           </div>
                         </div>
 
@@ -424,7 +423,7 @@ export function ItemEditModal({
                             setRemovedPasskeyFps((prev) =>
                               prev.includes(pk.credentialFingerprint)
                                 ? prev.filter((fp) => fp !== pk.credentialFingerprint)
-                                : [...prev, pk.credentialFingerprint]
+                                : [...prev, pk.credentialFingerprint],
                             )
                           }
                           disabled={busy}
@@ -546,30 +545,20 @@ export function ItemEditModal({
                                 .map((l) => l.trim())
                                 .filter((l) => l.length > 0);
                               if (lines.length > 0) {
-                                setUriList((prev) => [
-                                  ...prev.slice(0, idx),
-                                  ...lines,
-                                  ...prev.slice(idx + 1),
-                                ]);
+                                setUriList((prev) => [...prev.slice(0, idx), ...lines, ...prev.slice(idx + 1)]);
                               }
                             }
                           }}
                           onChange={(e) => {
                             const val = e.target.value;
-                            setUriList((prev) =>
-                              prev.map((u, i) => (i === idx ? val : u))
-                            );
+                            setUriList((prev) => prev.map((u, i) => (i === idx ? val : u)));
                           }}
                         />
                         {simplified && (
                           <button
                             type="button"
                             className="btn btn-xs"
-                            onClick={() =>
-                              setUriList((prev) =>
-                                prev.map((u, i) => (i === idx ? simplified : u))
-                              )
-                            }
+                            onClick={() => setUriList((prev) => prev.map((u, i) => (i === idx ? simplified : u)))}
                             title={`精简为纯域名：${simplified}`}
                             disabled={busy}
                           >
@@ -580,9 +569,7 @@ export function ItemEditModal({
                         <button
                           type="button"
                           className="btn btn-icon btn-danger"
-                          onClick={() =>
-                            setUriList((prev) => prev.filter((_, i) => i !== idx))
-                          }
+                          onClick={() => setUriList((prev) => prev.filter((_, i) => i !== idx))}
                           title="删除此网址"
                           disabled={busy}
                         >
@@ -620,11 +607,7 @@ export function ItemEditModal({
                   cursor: "pointer",
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={favorite}
-                  onChange={(e) => setFavorite(e.target.checked)}
-                />
+                <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} />
                 设为收藏
               </label>
             </div>
@@ -655,30 +638,16 @@ export function ItemEditModal({
                 borderTop: "1px solid var(--border-subtle)",
               }}
             >
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
-                onClick={handleDeleteClick}
-                disabled={busy}
-              >
+              <button type="button" className="btn btn-danger btn-sm" onClick={handleDeleteClick} disabled={busy}>
                 <Trash2 size={13} />
                 {confirmDelete ? "再次点击确认删除" : "删除此条目"}
               </button>
 
               <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={onClose}
-                  disabled={busy}
-                >
+                <button type="button" className="btn btn-sm" onClick={onClose} disabled={busy}>
                   取消
                 </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary btn-sm"
-                  disabled={busy}
-                >
+                <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
                   <Save size={14} />
                   保存修改
                 </button>
@@ -722,13 +691,7 @@ export function ItemRowActions({
 
   return (
     <div style={{ display: "inline-flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
-      <button
-        type="button"
-        className="btn btn-icon"
-        onClick={() => onEdit(item)}
-        disabled={busy}
-        title="编辑此条目"
-      >
+      <button type="button" className="btn btn-icon" onClick={() => onEdit(item)} disabled={busy} title="编辑此条目">
         <Pencil size={13} />
       </button>
       <button

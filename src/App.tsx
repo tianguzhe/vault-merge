@@ -104,12 +104,18 @@ interface ToastState {
 
 export function App() {
   const [preferences, setPreferences] = useState<VaultPreferences>({ pins: [], groups: [] });
-  return <SessionGate>{controls =>
-    <Workspace controls={controls} preferences={preferences} setPreferences={setPreferences} />
-  }</SessionGate>;
+  return (
+    <SessionGate>
+      {(controls) => <Workspace controls={controls} preferences={preferences} setPreferences={setPreferences} />}
+    </SessionGate>
+  );
 }
 
-function Workspace({ controls, preferences, setPreferences }: {
+function Workspace({
+  controls,
+  preferences,
+  setPreferences,
+}: {
   controls: SessionControls;
   preferences: VaultPreferences;
   setPreferences: (next: VaultPreferences) => void;
@@ -117,8 +123,7 @@ function Workspace({ controls, preferences, setPreferences }: {
   const [tab, setTab] = useState<ActiveTab>("overview");
   const [snapshot, setSnapshot] = useState<VaultSnapshotDto>(EMPTY_SNAPSHOT);
   const [snapshotVersion, setSnapshotVersion] = useState(0);
-  const [syncConn, setSyncConn] =
-    useState<SyncConnectionStatusDto>(DISCONNECTED_SYNC);
+  const [syncConn, setSyncConn] = useState<SyncConnectionStatusDto>(DISCONNECTED_SYNC);
   const [editingItem, setEditingItem] = useState<MaskedItemDto | null>(null);
   const [manualMergeIds, setManualMergeIds] = useState<string[]>([]);
   const [working, setBusy] = useState(false);
@@ -126,10 +131,7 @@ function Workspace({ controls, preferences, setPreferences }: {
   const busy = working || syncBusy;
   const [scanningBreaches, setScanningBreaches] = useState(false);
 
-  const allLogins = useMemo(
-    () => snapshot.siteClusters.flatMap((c) => c.items),
-    [snapshot.siteClusters]
-  );
+  const allLogins = useMemo(() => snapshot.siteClusters.flatMap((c) => c.items), [snapshot.siteClusters]);
 
   // Derive live manualMergeGroup from current snapshot so Edit/Delete never show stale items
   const manualMergeGroup = useMemo<ConflictGroupDto | null>(() => {
@@ -138,22 +140,16 @@ function Workspace({ controls, preferences, setPreferences }: {
     for (const item of allLogins) {
       byId.set(item.id, item);
     }
-    const items = manualMergeIds
-      .map((id) => byId.get(id))
-      .filter((it): it is MaskedItemDto => Boolean(it));
+    const items = manualMergeIds.map((id) => byId.get(id)).filter((it): it is MaskedItemDto => Boolean(it));
     if (items.length < 2) return null;
     const siteDisplays = Array.from(new Set(items.map((i) => i.siteDisplay)));
-    const usernames = Array.from(
-      new Set(items.map((i) => i.username.trim() || "（无用户名）"))
-    );
+    const usernames = Array.from(new Set(items.map((i) => i.username.trim() || "（无用户名）")));
     return {
       groupId: "manual",
       conflictKind: "username_alias",
       siteKey: items[0].siteKey,
       siteDisplay:
-        siteDisplays.length === 1
-          ? `手动合并 · ${siteDisplays[0]}`
-          : `手动合并 (${siteDisplays.join(" + ")})`,
+        siteDisplays.length === 1 ? `手动合并 · ${siteDisplays[0]}` : `手动合并 (${siteDisplays.join(" + ")})`,
       username: usernames.join(" / "),
       items,
     };
@@ -165,12 +161,9 @@ function Workspace({ controls, preferences, setPreferences }: {
     setSnapshotVersion((v) => v + 1);
   }, []);
 
-  const notify = useCallback(
-    (msg: string, kind: "info" | "success" | "error" = "info") => {
-      setToast({ msg, kind });
-    },
-    []
-  );
+  const notify = useCallback((msg: string, kind: "info" | "success" | "error" = "info") => {
+    setToast({ msg, kind });
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -198,7 +191,7 @@ function Workspace({ controls, preferences, setPreferences }: {
   const runAction = useCallback(
     async <T,>(
       action: () => Promise<T>,
-      opts: { errorPrefix?: string; rethrow?: boolean } = {}
+      opts: { errorPrefix?: string; rethrow?: boolean } = {},
     ): Promise<T | undefined> => {
       setBusy(true);
       try {
@@ -211,26 +204,20 @@ function Workspace({ controls, preferences, setPreferences }: {
         setBusy(false);
       }
     },
-    [notify]
+    [notify],
   );
 
   const handleImportPaths = useCallback(
-    async (
-      paths: string[],
-      sourceKind: SourceKind | null,
-      isPrimary: boolean
-    ) => {
-      const next = await runAction(() =>
-        importVaultFiles(paths, sourceKind, isPrimary)
-      );
+    async (paths: string[], sourceKind: SourceKind | null, isPrimary: boolean) => {
+      const next = await runAction(() => importVaultFiles(paths, sourceKind, isPrimary));
       if (next === undefined) return;
       applySnapshot(next);
       notify(
         `成功导入 ${paths.length} 个文件，当前共 ${next.totalLoginItems} 条登录与 ${next.nonLoginCount} 条非登录项`,
-        "success"
+        "success",
       );
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleRemoveSource = useCallback(
@@ -246,20 +233,17 @@ function Workspace({ controls, preferences, setPreferences }: {
         disconnected
           ? "已移除云端数据源，并同时断开连接、擦除密钥（避免下次回写把整个云端库移入回收站）"
           : "已移除该数据源并重新计算查重结果",
-        "info"
+        "info",
       );
     },
-    [runAction, applySnapshot, notify, syncConn.connected]
+    [runAction, applySnapshot, notify, syncConn.connected],
   );
 
   const handleAutoMergeAll = useCallback(async () => {
     const res = await runAction(autoMergeAllDuplicates);
     if (res === undefined) return;
     applySnapshot(res.snapshot);
-    notify(
-      `已无损自动合并 ${res.mergedCount} 条完全重复项（支持随时撤销）`,
-      "success"
-    );
+    notify(`已无损自动合并 ${res.mergedCount} 条完全重复项（支持随时撤销）`, "success");
   }, [runAction, applySnapshot, notify]);
 
   const handleAutoMergeGroup = useCallback(
@@ -269,14 +253,12 @@ function Workspace({ controls, preferences, setPreferences }: {
       applySnapshot(res.snapshot);
       notify(`已无损合并该组 ${res.mergedCount} 条重复副本`, "success");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleResolveWithSelection = useCallback(
     async (groupId: string, selection: ConflictMergeSelection) => {
-      const res = await runAction(() =>
-        resolveConflictWithSelection(groupId, selection)
-      );
+      const res = await runAction(() => resolveConflictWithSelection(groupId, selection));
       if (res === undefined) return;
       applySnapshot(res.snapshot);
       if (groupId === "manual") {
@@ -286,10 +268,10 @@ function Workspace({ controls, preferences, setPreferences }: {
         `已按最终选定字段完成合并（清理 ${res.mergedCount} 条冗余${
           selection.mergeMetadata ? "，其余密码与 Passkey/URL 已无损归档保留" : ""
         }）`,
-        "success"
+        "success",
       );
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleOpenManualMerge = useCallback((items: MaskedItemDto[]) => {
@@ -305,7 +287,7 @@ function Workspace({ controls, preferences, setPreferences }: {
       applySnapshot(next);
       notify("已将该冲突组标记为分别保留", "info");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleUndo = useCallback(async () => {
@@ -324,27 +306,27 @@ function Workspace({ controls, preferences, setPreferences }: {
       applySnapshot(next);
       notify(`已更新「${patch.name}」（可随时撤销）`, "success");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
-  const handleOrganize = useCallback(async (edits: BatchOrganizeEdit[]) => {
-    const next = await runAction(() => organizeItems(edits), { rethrow: true });
-    if (!next) return;
-    applySnapshot(next);
-    notify(`已整理 ${edits.length} 条登录记录，可一次撤销`, "success");
-  }, [applySnapshot, notify, runAction]);
+  const handleOrganize = useCallback(
+    async (edits: BatchOrganizeEdit[]) => {
+      const next = await runAction(() => organizeItems(edits), { rethrow: true });
+      if (!next) return;
+      applySnapshot(next);
+      notify(`已整理 ${edits.length} 条登录记录，可一次撤销`, "success");
+    },
+    [applySnapshot, notify, runAction],
+  );
 
   const handleDeleteItem = useCallback(
     async (item: MaskedItemDto, rethrow = false) => {
       const next = await runAction(() => deleteItem(item.id), { rethrow });
       if (next === undefined) return;
       applySnapshot(next);
-      notify(
-        `已删除「${item.name}」（可点右上角「撤销」恢复；云端同步将移入回收站）`,
-        "info"
-      );
+      notify(`已删除「${item.name}」（可点右上角「撤销」恢复；云端同步将移入回收站）`, "info");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleDeleteItemsBatch = useCallback(
@@ -353,12 +335,9 @@ function Workspace({ controls, preferences, setPreferences }: {
       const next = await runAction(() => deleteItems(itemIds));
       if (next === undefined) return;
       applySnapshot(next);
-      notify(
-        `已删除 ${label}（共 ${itemIds.length} 条，可点右上角「撤销」一键恢复；云端同步将移入回收站）`,
-        "info"
-      );
+      notify(`已删除 ${label}（共 ${itemIds.length} 条，可点右上角「撤销」一键恢复；云端同步将移入回收站）`, "info");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleClearSession = useCallback(async () => {
@@ -387,13 +366,10 @@ function Workspace({ controls, preferences, setPreferences }: {
       if (count > 0) {
         notify(
           `检测完成（共匿名校验 ${next.audit.checkedUniquePasswords} 个唯一密码）：发现 ${count} 条已泄露密码，建议尽快修改`,
-          "error"
+          "error",
         );
       } else {
-        notify(
-          `检测完成（共匿名校验 ${next.audit.checkedUniquePasswords} 个唯一密码）：未发现已泄露密码`,
-          "success"
-        );
+        notify(`检测完成（共匿名校验 ${next.audit.checkedUniquePasswords} 个唯一密码）：未发现已泄露密码`, "success");
       }
     } finally {
       setScanningBreaches(false);
@@ -405,12 +381,9 @@ function Workspace({ controls, preferences, setPreferences }: {
       const next = await runAction(() => upgradeItemToHttps(item.id));
       if (next === undefined) return;
       applySnapshot(next);
-      notify(
-        `已将「${item.name}」的公网 HTTP 网址升级为 HTTPS（可随时撤销）`,
-        "success"
-      );
+      notify(`已将「${item.name}」的公网 HTTP 网址升级为 HTTPS（可随时撤销）`, "success");
     },
-    [runAction, applySnapshot, notify]
+    [runAction, applySnapshot, notify],
   );
 
   const handleUpgradeAllToHttps = useCallback(async () => {
@@ -418,10 +391,7 @@ function Workspace({ controls, preferences, setPreferences }: {
     if (res === undefined) return;
     applySnapshot(res.snapshot);
     if (res.mergedCount > 0) {
-      notify(
-        `已将 ${res.mergedCount} 条记录的公网 HTTP 网址全部升级为 HTTPS（支持一键撤销）`,
-        "success"
-      );
+      notify(`已将 ${res.mergedCount} 条记录的公网 HTTP 网址全部升级为 HTTPS（支持一键撤销）`, "success");
     } else {
       notify("没有需要升级的公网 HTTP 网址", "info");
     }
@@ -437,12 +407,11 @@ function Workspace({ controls, preferences, setPreferences }: {
       `导出成功：${summary.exportedLogins} 条登录 + ${summary.exportedNonLogins} 条非登录 + ${summary.exportedFolders} 个文件夹${
         summary.permissionsRestricted ? "（已设置 0600 权限）" : ""
       }`,
-      "success"
+      "success",
     );
   }, [runAction, notify]);
 
-  const totalPendingIssues =
-    snapshot.conflictGroups.length + snapshot.exactDuplicateGroups.length;
+  const totalPendingIssues = snapshot.conflictGroups.length + snapshot.exactDuplicateGroups.length;
   const totalAuditFindings =
     snapshot.audit.reuseGroups.length +
     snapshot.audit.weakItems.length +
@@ -487,20 +456,14 @@ function Workspace({ controls, preferences, setPreferences }: {
 
         <nav className="nav-list" inert={syncBusy}>
           <span className="nav-group">工作区</span>
-          <button
-            className={`nav-item ${tab === "overview" ? "active" : ""}`}
-            onClick={() => setTab("overview")}
-          >
+          <button className={`nav-item ${tab === "overview" ? "active" : ""}`} onClick={() => setTab("overview")}>
             <span className="nav-item-left">
               <LayoutDashboard size={16} />
               概览
             </span>
           </button>
 
-          <button
-            className={`nav-item ${tab === "vault" ? "active" : ""}`}
-            onClick={() => setTab("vault")}
-          >
+          <button className={`nav-item ${tab === "vault" ? "active" : ""}`} onClick={() => setTab("vault")}>
             <span className="nav-item-left">
               <Library size={16} />
               密码库
@@ -509,97 +472,70 @@ function Workspace({ controls, preferences, setPreferences }: {
           </button>
 
           <span className="nav-group">数据管理</span>
-          <button
-            className={`nav-item ${tab === "import" ? "active" : ""}`}
-            onClick={() => setTab("import")}
-          >
+          <button className={`nav-item ${tab === "import" ? "active" : ""}`} onClick={() => setTab("import")}>
             <span className="nav-item-left">
               <FileUp size={16} />
               多源导入
             </span>
-            {snapshot.sources.length > 0 && (
-              <span className="nav-badge">{snapshot.sources.length}</span>
-            )}
+            {snapshot.sources.length > 0 && <span className="nav-badge">{snapshot.sources.length}</span>}
           </button>
 
-          <button
-            className={`nav-item ${tab === "sync" ? "active" : ""}`}
-            onClick={() => setTab("sync")}
-          >
+          <button className={`nav-item ${tab === "sync" ? "active" : ""}`} onClick={() => setTab("sync")}>
             <span className="nav-item-left">
               <Cloud size={16} />
               云端同步
             </span>
-            {syncConn.connected && (
-              <span className="nav-badge online">在线</span>
-            )}
+            {syncConn.connected && <span className="nav-badge online">在线</span>}
           </button>
 
           <span className="nav-group">整理与安全</span>
-          <button
-            className={`nav-item ${tab === "conflicts" ? "active" : ""}`}
-            onClick={() => setTab("conflicts")}
-          >
+          <button className={`nav-item ${tab === "conflicts" ? "active" : ""}`} onClick={() => setTab("conflicts")}>
             <span className="nav-item-left">
               <AlertTriangle size={16} />
               重复与冲突
             </span>
             {totalPendingIssues > 0 && (
-              <span
-                className={`nav-badge ${
-                  snapshot.conflictGroups.length > 0 ? "warn" : ""
-                }`}
-              >
+              <span className={`nav-badge ${snapshot.conflictGroups.length > 0 ? "warn" : ""}`}>
                 {totalPendingIssues}
               </span>
             )}
           </button>
 
-          <button
-            className={`nav-item ${tab === "clusters" ? "active" : ""}`}
-            onClick={() => setTab("clusters")}
-          >
+          <button className={`nav-item ${tab === "clusters" ? "active" : ""}`} onClick={() => setTab("clusters")}>
             <span className="nav-item-left">
               <Globe size={16} />
               站点聚合
             </span>
-            {snapshot.siteClusters.length > 0 && (
-              <span className="nav-badge">{snapshot.siteClusters.length}</span>
-            )}
+            {snapshot.siteClusters.length > 0 && <span className="nav-badge">{snapshot.siteClusters.length}</span>}
           </button>
 
-          <button
-            className={`nav-item ${tab === "audit" ? "active" : ""}`}
-            onClick={() => setTab("audit")}
-          >
+          <button className={`nav-item ${tab === "audit" ? "active" : ""}`} onClick={() => setTab("audit")}>
             <span className="nav-item-left">
               <ShieldAlert size={16} />
               Watchtower
             </span>
-            {totalAuditFindings > 0 && (
-              <span className="nav-badge danger">{totalAuditFindings}</span>
-            )}
+            {totalAuditFindings > 0 && <span className="nav-badge danger">{totalAuditFindings}</span>}
           </button>
         </nav>
 
         <div className="sidebar-footer">
-          <LocalVault {...controls}
+          <LocalVault
+            {...controls}
             canSave={snapshot.totalLoginItems + snapshot.nonLoginCount > 0}
             canOpen={!syncConn.connected && !snapshot.sources.length}
-            onOpen={next => { applySnapshot(next); setTab(next.totalLoginItems ? "vault" : "overview"); }}
-            busy={busy} notify={notify} />
+            onOpen={(next) => {
+              applySnapshot(next);
+              setTab(next.totalLoginItems ? "vault" : "overview");
+            }}
+            busy={busy}
+            notify={notify}
+          />
           <div className="security-pill">
             <Lock size={13} />
-            {syncConn.connected
-              ? "端到端加密连接"
-              : "本地工作区 · 离线模式"}
+            {syncConn.connected ? "端到端加密连接" : "本地工作区 · 离线模式"}
           </div>
           {(snapshot.sources.length > 0 || syncConn.connected) && (
-            <button
-              className="btn btn-danger btn-sm"
-              onClick={handleClearSession}
-              disabled={busy}
-            >
+            <button className="btn btn-danger btn-sm" onClick={handleClearSession} disabled={busy}>
               <Trash2 size={13} />
               清空内存并重置
             </button>
@@ -614,20 +550,14 @@ function Workspace({ controls, preferences, setPreferences }: {
             {snapshot.totalLoginItems > 0 && (
               <span className="pill">
                 {snapshot.totalLoginItems} 登录
-                {snapshot.nonLoginCount > 0
-                  ? ` · ${snapshot.nonLoginCount} 非登录`
-                  : ""}
+                {snapshot.nonLoginCount > 0 ? ` · ${snapshot.nonLoginCount} 非登录` : ""}
               </span>
             )}
           </div>
 
           <div className="topbar-actions">
             {snapshot.canUndo && (
-              <button
-                className="btn btn-sm"
-                onClick={handleUndo}
-                disabled={busy}
-              >
+              <button className="btn btn-sm" onClick={handleUndo} disabled={busy}>
                 <Undo2 size={14} />
                 撤销 ({snapshot.undoDepth})
               </button>
@@ -636,10 +566,7 @@ function Workspace({ controls, preferences, setPreferences }: {
             <button
               className="btn btn-sm"
               onClick={handleExport}
-              disabled={
-                busy ||
-                (snapshot.totalLoginItems === 0 && snapshot.nonLoginCount === 0)
-              }
+              disabled={busy || (snapshot.totalLoginItems === 0 && snapshot.nonLoginCount === 0)}
             >
               <Download size={14} />
               导出明文 JSON
@@ -689,7 +616,8 @@ function Workspace({ controls, preferences, setPreferences }: {
 
           {tab === "sync" && (
             <SyncPanel
-              busy={busy} setBusy={setSyncBusy}
+              busy={busy}
+              setBusy={setSyncBusy}
               connection={syncConn}
               snapshotVersion={snapshotVersion}
               onConnectionChange={setSyncConn}
@@ -750,7 +678,7 @@ function Workspace({ controls, preferences, setPreferences }: {
         item={editingItem}
         onClose={() => setEditingItem(null)}
         onSave={handleSaveEditedItem}
-        onDelete={item => handleDeleteItem(item, true)}
+        onDelete={(item) => handleDeleteItem(item, true)}
         busy={busy}
       />
 
