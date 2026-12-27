@@ -1,0 +1,3 @@
+# Relative to the repository root. A hidden directory keeps built apps out of Spotlight.
+[build]
+target-dir = ".build/cargo"

@@ -144,7 +144,7 @@ pub async fn check_passwords_hibp(
 
     let client = Client::builder()
         .timeout(std::time::Duration::from_secs(20))
-        .user_agent("VaultMerge/0.1.0")
+        .user_agent(concat!("VaultMerge/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| format!("初始化 HTTP 客户端失败: {e}"))?;
 

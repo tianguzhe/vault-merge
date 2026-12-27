@@ -97,26 +97,19 @@
 
 桌面界面采用深蓝与灰白配色，公共样式变量见 `src/styles/vault.tokens.css`。`DESIGN.md` 保留早期 Moss Chorus 设计参考。
 
+需要 Node.js 22.18+ 或 24+、Rust 和 Xcode 命令行工具。
+
 ```bash
-# 安装前端依赖
-npm install
-
-# 启动 Tauri 桌面开发模式
-npm run tauri dev
-
-# 运行前端构建检查
-npm run build
-
-# 运行时间线和筛选测试（Node.js 22.18+ 或 24+）
-node --test tests/*.test.mjs
-
-# 运行 Rust 单元测试与 Clippy 严格检查
-cargo test --manifest-path src-tauri/Cargo.toml
-cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
-
-# 打包发布（macOS .dmg / .app）
-npm run tauri build
+make          # 列出所有命令
+make setup    # 安装前端依赖
+make run      # 启动开发版，App ID 和数据目录与正式版分开
+make lint     # 检查格式、类型和 Clippy
+make test     # 运行前端和 Rust 测试
+make package  # 构建 macOS 安装包，不含测试
+make clean    # 删除构建产物，包括 dist/ 中的安装包
 ```
+
+安装包输出到 `dist/VaultMerge-<版本>-macOS-<架构>.dmg`，附 `SHA256SUMS`。使用临时签名，未经 Apple 公证。版本号只在 `src-tauri/Cargo.toml` 中修改。
 
 ### Windows x64 安装包
 
@@ -129,4 +122,4 @@ rustup target add x86_64-pc-windows-msvc
 npm run tauri -- build --target x86_64-pc-windows-msvc --bundles nsis
 ```
 
-在已安装 LLVM、cargo-xwin、NSIS 和对应 Rust 目标的 macOS 上，可以在 `build` 后加 `--runner cargo-xwin` 交叉编译。确保 LLVM 工具位于 PATH。安装包位于 `src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/`。未安装 WebView2 的系统需要联网下载运行时。分发前请在 Windows 上验证安装和启动，并按需签名。
+在已安装 LLVM、cargo-xwin、NSIS 和对应 Rust 目标的 macOS 上，可以在 `build` 后加 `--runner cargo-xwin` 交叉编译。确保 LLVM 工具位于 PATH。安装包位于 `.build/cargo/x86_64-pc-windows-msvc/release/bundle/nsis/`。未安装 WebView2 的系统需要联网下载运行时。分发前请在 Windows 上验证安装和启动，并按需签名。

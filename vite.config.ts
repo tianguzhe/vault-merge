@@ -6,6 +6,8 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [react()],
   clearScreen: false,
+  // dist/ holds only release packages; Tauri reads this path through frontendDist.
+  build: { outDir: ".build/web" },
   server: {
     port: 1420,
     strictPort: true,

@@ -10,8 +10,8 @@ dist-ssr
 *.local
 
 # Rust / Tauri
+.build
 src-tauri/target
-Cargo.lock
 
 # Editor / OS
 .DS_Store
@@ -27,6 +27,7 @@ Cargo.lock
 !tsconfig.node.json
 !src-tauri/tauri.conf.json
 !src-tauri/tauri.windows.conf.json
+!src-tauri/tauri.dev.conf.json
 !src-tauri/capabilities/*.json
 *.csv
 *.1pux

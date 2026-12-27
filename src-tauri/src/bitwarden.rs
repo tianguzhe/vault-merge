@@ -474,7 +474,7 @@ fn build_http_client() -> Result<Client, String> {
         .timeout(std::time::Duration::from_secs(30))
         // Also blocks an HTTPS server from redirecting requests down to plain HTTP.
         .https_only(true)
-        .user_agent("VaultMerge/0.1.0")
+        .user_agent(concat!("VaultMerge/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| format!("初始化 HTTP 客户端失败: {e}"))
 }
